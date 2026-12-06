@@ -1,0 +1,22 @@
+# Compilados
+out/
+target/
+bin/
+*.class
+
+# Llaves y secretos (nunca al repo)
+llaves-prueba/
+*.pkcs8
+*.jks
+*.p12
+*.pem
+*.key
+.env
+entorno*.ps1
+entorno*.sh
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
