@@ -67,6 +67,7 @@ Escucha en el puerto 8443, recibe las tramas del cliente y las reenvía al servi
 ### Protocolo cliente ↔ proxy
 Cifrado híbrido (RSA-OAEP con SHA-256 + AES-256/GCM con una llave de sesión nueva por petición), una línea por mensaje:
 ```
+CERT1|certificadoDerB64            (el proxy se identifica con un certificado firmado por la CA de SecureVault)
 CLI1|marcaTiempoMs|nonceB64|llaveEnvueltaB64|cuerpoB64
 CLI1R|marcaTiempoMs|cuerpoB64
 ```
