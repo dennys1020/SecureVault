@@ -59,3 +59,15 @@ Textos que firma el cliente (SHA256withRSA, UTF-8):
 SV-ORDEN|v1|usuario|monto con 2 decimales|beneficiario|descripcion|sha256hex(documento)|marcaTiempo
 SV-DECISION|v1|idOrden|APROBADA o RECHAZADA|autorizador|sha256hex(firma del solicitante)|marcaTiempo
 ```
+
+## SecureVault-Consola (proxy)
+
+Escucha en el puerto 8443, recibe las tramas del cliente y las reenvía al servidor con `CanalSeguroProxy`.
+
+### Protocolo cliente ↔ proxy
+Cifrado híbrido (RSA-OAEP con SHA-256 + AES-256/GCM con una llave de sesión nueva por petición), una línea por mensaje:
+```
+CLI1|marcaTiempoMs|nonceB64|llaveEnvueltaB64|cuerpoB64
+CLI1R|marcaTiempoMs|cuerpoB64
+```
+Detalle de los campos, validaciones del proxy, catálogo de acciones y variables de entorno: [`docs/protocolo-cliente-proxy.md`](docs/protocolo-cliente-proxy.md).
