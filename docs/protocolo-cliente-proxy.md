@@ -1,6 +1,6 @@
 # Protocolo cliente ↔ proxy (SecureVault)
 
-Responsable: B. Estado: **propuesta v2 para revisar con A y C** (sábado 5 de diciembre). Cambios de la v2: certificado del proxy firmado por una CA propia, lista blanca de acciones, timeouts y circuit breaker, y manejo de secretos del proxy.
+Responsable: B. Estado: **v2** (sábado 5 de diciembre; módulo común implementado el domingo 6). Cambios de la v2: certificado del proxy firmado por una CA propia, lista blanca de acciones, timeouts y circuit breaker, y manejo de secretos del proxy.
 
 Este documento fija lo que A necesita para programar el cliente de red del cliente JavaFX y lo que B implementa en el proxy (`SecureVault-Consola`). El tramo proxy ↔ servidor ya está definido por C en `securevault.core.red.CanalSeguroProxy` y no cambia.
 
@@ -172,17 +172,20 @@ Reglas para los secretos:
 - **Ningún secreto se imprime** en la consola ni en mensajes de excepción.
 - **Rotación:** la PSK se rota cambiando `SV_PSK` en proxy y servidor y reiniciando ambos. El certificado del proxy se renueva emitiendo otro con la CA, sin tocar el cliente.
 
-## 10. Módulo común (propuesta)
+## 10. Módulo común (`SecureVault-Comun`, paquete `securevault.comun`)
 
-Para no duplicar código entre Core, Consola y Cliente:
+Implementado el domingo 6 de diciembre para no duplicar código entre Core, Consola y Cliente:
 
-- Crear `SecureVault-Comun/` con el paquete `securevault.comun`.
-- **Mover** ahí (no copiar) desde Core: `Cripto`, `Mensaje`, `CanalSeguroProxy`, `RegistroNonces`, `ExcepcionSeguridad` y `ExcepcionValidacion`, y actualizar los `import` de Core.
-- Pasar la lista de acciones de `Despachador` a un enum `AccionPermitida` en el módulo común, que usan el servidor (permisos por rol) y el proxy (lista blanca).
-- Agregar las clases nuevas de B:
-  - `CifradoHibrido`: RSA-OAEP + AES-GCM.
-  - `CanalCliente`: armar y abrir tramas `CLI1` / `CLI1R`.
-  - `ValidadorCertificadoProxy`: los 4 pasos de la sección 3, para que A solo lo llame desde el cliente.
-- Core, Consola y Cliente compilan incluyendo las fuentes de `SecureVault-Comun/src`.
+- **Movidas desde Core** (mismo comportamiento): `Cripto`, `Mensaje`, `CanalSeguroProxy`, `RegistroNonces`, `ExcepcionSeguridad` y `ExcepcionValidacion`. Core ahora las importa de `securevault.comun`.
+- **`AccionPermitida`**: enum con las 10 acciones de la sección 8. `Despachador` de Core lo usa para los permisos por rol y el proxy para la lista blanca.
+- **Clases nuevas de B:**
+  - `CifradoHibrido`: envolver y abrir la llave de sesión con RSA-OAEP (SHA-256 en OAEP y MGF1).
+  - `ContextoSesion`: llave de sesión + nonce de una petición; se borra al cerrarlo.
+  - `CanalCliente`: lado del cliente; arma tramas `CLI1` y abre `CLI1R`. Define `TAMANO_MAXIMO_TRAMA` (1 MiB).
+  - `ReceptorCliente` y `PeticionRecibida`: lado del proxy; abre `CLI1` (pasos 4 a 7 de la sección 6) y arma `CLI1R`.
+  - `SaludoProxy` y `ValidadorCertificadoProxy`: saludo `CERT1` y los 4 pasos de la sección 3.
+  - `TransporteTramas`: leer y escribir una trama por línea con tope de tamaño.
+  - Internas: `ControlRepeticion` (ventana de tiempo y nonces, compartida por los dos tramos), `CuerpoCifrado`, `FormatoTrama` y `FormatoTramaCliente`.
+- **Certificados:** `SecureVault-Consola/scripts/generar-certificados.ps1` ejecuta los comandos de la sección 2 y deja los archivos fuera del repo.
 
-Como esto cambia `import` y el `Despachador` de C, se hace el domingo **después de que C lo apruebe** y sin que nadie más esté editando esas clases al mismo tiempo.
+Core, Consola y Cliente compilan incluyendo las fuentes de `SecureVault-Comun/src`.

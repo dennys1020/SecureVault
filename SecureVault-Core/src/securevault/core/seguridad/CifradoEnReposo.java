@@ -1,5 +1,8 @@
 package securevault.core.seguridad;
 
+import securevault.comun.Cripto;
+import securevault.comun.ExcepcionSeguridad;
+
 import java.nio.charset.StandardCharsets;
 
 /**

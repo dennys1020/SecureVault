@@ -1,5 +1,7 @@
 package securevault.core.seguridad;
 
+import securevault.comun.Cripto;
+
 import securevault.core.dominio.Beneficiario;
 import securevault.core.dominio.Decision;
 import securevault.core.dominio.Descripcion;

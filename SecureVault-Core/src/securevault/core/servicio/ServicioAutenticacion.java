@@ -1,5 +1,8 @@
 package securevault.core.servicio;
 
+import securevault.comun.Mensaje;
+import securevault.comun.ExcepcionSeguridad;
+
 import securevault.core.datos.BitacoraSeguridad;
 import securevault.core.datos.RepositorioTokensRevocados;
 import securevault.core.datos.RepositorioUsuarios;
@@ -7,8 +10,6 @@ import securevault.core.datos.UsuarioRegistrado;
 import securevault.core.dominio.LlavePublicaRsa;
 import securevault.core.dominio.NombreUsuario;
 import securevault.core.dominio.SecretoDeUnSoloUso;
-import securevault.core.red.Mensaje;
-import securevault.core.seguridad.ExcepcionSeguridad;
 import securevault.core.seguridad.HashSecreto;
 import securevault.core.seguridad.ReclamosToken;
 import securevault.core.seguridad.TokenAcceso;

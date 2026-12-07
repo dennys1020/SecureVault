@@ -1,6 +1,9 @@
 package securevault.core.seguridad;
 
-import securevault.core.dominio.ExcepcionValidacion;
+import securevault.comun.Cripto;
+import securevault.comun.ExcepcionSeguridad;
+import securevault.comun.ExcepcionValidacion;
+
 import securevault.core.dominio.NombreUsuario;
 import securevault.core.dominio.Rol;
 

@@ -1,5 +1,9 @@
 package securevault.core.herramientas;
 
+import securevault.comun.Cripto;
+import securevault.comun.Mensaje;
+import securevault.comun.CanalSeguroProxy;
+
 import securevault.core.dominio.Beneficiario;
 import securevault.core.dominio.Decision;
 import securevault.core.dominio.Descripcion;
@@ -7,9 +11,6 @@ import securevault.core.dominio.IdOrden;
 import securevault.core.dominio.MarcaTiempo;
 import securevault.core.dominio.Monto;
 import securevault.core.dominio.NombreUsuario;
-import securevault.core.red.CanalSeguroProxy;
-import securevault.core.red.Mensaje;
-import securevault.core.seguridad.Cripto;
 import securevault.core.seguridad.DatosFirmados;
 
 import java.io.BufferedInputStream;

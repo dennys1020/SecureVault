@@ -1,4 +1,4 @@
-package securevault.core.dominio;
+package securevault.comun;
 
 /**
  * Un dato de entrada no cumple la regla de su primitiva de dominio.

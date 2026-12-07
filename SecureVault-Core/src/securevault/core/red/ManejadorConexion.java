@@ -1,8 +1,11 @@
 package securevault.core.red;
 
+import securevault.comun.Mensaje;
+import securevault.comun.CanalSeguroProxy;
+import securevault.comun.ExcepcionSeguridad;
+import securevault.comun.ExcepcionValidacion;
+
 import securevault.core.datos.BitacoraSeguridad;
-import securevault.core.dominio.ExcepcionValidacion;
-import securevault.core.seguridad.ExcepcionSeguridad;
 import securevault.core.servicio.Despachador;
 
 import java.io.BufferedInputStream;

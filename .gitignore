@@ -9,6 +9,7 @@ llaves-prueba/
 *.pkcs8
 *.jks
 *.p12
+*.csr
 *.pem
 *.key
 .env

@@ -1,10 +1,11 @@
 package securevault.core.servicio;
 
+import securevault.comun.Mensaje;
+import securevault.comun.ExcepcionValidacion;
+
 import securevault.core.datos.BitacoraSeguridad;
 import securevault.core.datos.RegistroBitacora;
 import securevault.core.datos.ResultadoAuditoria;
-import securevault.core.dominio.ExcepcionValidacion;
-import securevault.core.red.Mensaje;
 
 import java.sql.SQLException;
 import java.util.List;
