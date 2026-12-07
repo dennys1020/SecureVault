@@ -1,0 +1,11 @@
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<BorderPane xmlns="http://javafx.com/javafx/8.0.202" xmlns:fx="http://javafx.com/fxml/1" styleClass="fondo">
+  <top><HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="barra-superior"><padding><Insets top="18" right="28" bottom="18" left="28"/></padding><Label text="SECUREVAULT" styleClass="marca"/><Label text="OPERADOR" styleClass="insignia"/></HBox></top>
+  <center><VBox alignment="CENTER_LEFT" spacing="18.0" maxWidth="760.0" styleClass="panel-principal"><padding><Insets top="36" right="42" bottom="36" left="42"/></padding><Label text="Operaciones" styleClass="titulo"/><Label text="Crea una orden y revisa el estado de las órdenes que registraste." styleClass="texto-secundario" wrapText="true"/><HBox spacing="14.0"><Button text="Nueva orden" disable="true" styleClass="boton-principal"/><Button text="Mis órdenes" disable="true" styleClass="boton-secundario"/></HBox><Label text="Las acciones estarán disponibles cuando la sesión y el protocolo del servidor queden integrados." styleClass="aviso" wrapText="true"/></VBox></center>
+  <bottom><HBox alignment="CENTER_LEFT"><padding><Insets top="16" right="28" bottom="16" left="28"/></padding><Label text="Sesión y permisos proporcionados por SecureVault" styleClass="pie"/></HBox></bottom>
+</BorderPane>

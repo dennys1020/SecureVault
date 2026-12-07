@@ -1,0 +1,90 @@
+package securevault.cliente.componente;
+
+import java.util.Arrays;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+
+/** Campo enmascarado que conserva la entrada sensible en un arreglo de caracteres. */
+public final class CampoSecreto extends TextField {
+    private static final int CAPACIDAD_MAXIMA = 128;
+    private final char[] secreto = new char[CAPACIDAD_MAXIMA];
+    private int longitud;
+    private int maxLength = CAPACIDAD_MAXIMA;
+    private boolean numericOnly;
+
+    public CampoSecreto() {
+        setEditable(false);
+        setPromptText("Contraseña");
+        addEventFilter(KeyEvent.KEY_TYPED, this::capturar);
+        addEventFilter(KeyEvent.KEY_PRESSED, this::editar);
+    }
+
+    private void capturar(KeyEvent evento) {
+        String caracter = evento.getCharacter();
+        if (caracter != null && !caracter.isEmpty()) {
+            char valor = caracter.charAt(0);
+            boolean permitido = !Character.isISOControl(valor)
+                    && (!numericOnly || Character.isDigit(valor));
+            if (permitido && longitud < maxLength) {
+                secreto[longitud++] = valor;
+                mostrarMascara();
+            }
+        }
+        evento.consume();
+    }
+
+    private void editar(KeyEvent evento) {
+        if (evento.getCode() == KeyCode.BACK_SPACE || evento.getCode() == KeyCode.DELETE) {
+            if (longitud > 0) secreto[--longitud] = '\0';
+            mostrarMascara();
+            evento.consume();
+        } else if (evento.isControlDown() && evento.getCode() == KeyCode.V) {
+            evento.consume();
+        }
+    }
+
+    private void mostrarMascara() {
+        char[] mascara = new char[longitud];
+        Arrays.fill(mascara, '\u2022');
+        setText(new String(mascara));
+        Arrays.fill(mascara, '\0');
+        positionCaret(longitud);
+    }
+
+    public void setMaxLength(int maxLength) {
+        if (maxLength < 1 || maxLength > secreto.length) {
+            throw new IllegalArgumentException("maxLength fuera del rango permitido");
+        }
+        this.maxLength = maxLength;
+        if (longitud > maxLength) {
+            Arrays.fill(secreto, maxLength, longitud, '\0');
+            longitud = maxLength;
+            mostrarMascara();
+        }
+    }
+
+    public void setNumericOnly(boolean numericOnly) {
+        this.numericOnly = numericOnly;
+    }
+
+    public int longitud() {
+        return longitud;
+    }
+
+    public boolean estaVacio() {
+        return longitud == 0;
+    }
+
+    public char[] consumir() {
+        char[] copia = Arrays.copyOf(secreto, longitud);
+        limpiar();
+        return copia;
+    }
+
+    public void limpiar() {
+        Arrays.fill(secreto, '\0');
+        longitud = 0;
+        clear();
+    }
+}
