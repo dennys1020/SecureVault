@@ -1,5 +1,10 @@
 package securevault.core.servicio;
 
+import securevault.comun.Cripto;
+import securevault.comun.Mensaje;
+import securevault.comun.ExcepcionSeguridad;
+import securevault.comun.ExcepcionValidacion;
+
 import securevault.core.datos.BitacoraSeguridad;
 import securevault.core.datos.OrdenAlmacenada;
 import securevault.core.datos.RepositorioOrdenes;
@@ -9,7 +14,6 @@ import securevault.core.dominio.Beneficiario;
 import securevault.core.dominio.Decision;
 import securevault.core.dominio.Descripcion;
 import securevault.core.dominio.DocumentoRespaldo;
-import securevault.core.dominio.ExcepcionValidacion;
 import securevault.core.dominio.FirmaDigital;
 import securevault.core.dominio.IdOrden;
 import securevault.core.dominio.LlavePublicaRsa;
@@ -17,11 +21,8 @@ import securevault.core.dominio.MarcaTiempo;
 import securevault.core.dominio.Monto;
 import securevault.core.dominio.NombreUsuario;
 import securevault.core.dominio.SecretoDeUnSoloUso;
-import securevault.core.red.Mensaje;
 import securevault.core.seguridad.CifradoEnReposo;
-import securevault.core.seguridad.Cripto;
 import securevault.core.seguridad.DatosFirmados;
-import securevault.core.seguridad.ExcepcionSeguridad;
 import securevault.core.seguridad.VerificadorFirmas;
 
 import java.sql.SQLException;

@@ -1,15 +1,17 @@
 package securevault.core.servicio;
 
+import securevault.comun.AccionPermitida;
+import securevault.comun.Mensaje;
+import securevault.comun.ExcepcionSeguridad;
+import securevault.comun.ExcepcionValidacion;
+
 import securevault.core.datos.BitacoraSeguridad;
-import securevault.core.dominio.ExcepcionValidacion;
 import securevault.core.dominio.Rol;
-import securevault.core.red.Mensaje;
-import securevault.core.seguridad.ExcepcionSeguridad;
 
 import java.sql.SQLException;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -20,22 +22,21 @@ import java.util.regex.Pattern;
  */
 public final class Despachador {
 
-    private static final Map<String, Set<Rol>> PERMISOS;
-    private static final Pattern ACCION = Pattern.compile("^[A-Z_]{3,30}$");
+    private static final Map<AccionPermitida, Set<Rol>> PERMISOS;
     private static final Pattern IP = Pattern.compile("^[0-9A-Fa-f:.]{2,45}$");
     private static final Pattern USUARIO = Pattern.compile("^[a-z][a-z0-9_]{3,29}$");
 
     static {
-        Map<String, Set<Rol>> permisos = new HashMap<>();
-        permisos.put("LOGOUT", EnumSet.allOf(Rol.class));
-        permisos.put("REGISTRAR_LLAVE", EnumSet.allOf(Rol.class));
-        permisos.put("CREAR_ORDEN", EnumSet.of(Rol.OPERADOR));
-        permisos.put("LISTAR_MIS_ORDENES", EnumSet.of(Rol.OPERADOR));
-        permisos.put("LISTAR_PENDIENTES", EnumSet.of(Rol.AUTORIZADOR));
-        permisos.put("OBTENER_ORDEN", EnumSet.of(Rol.AUTORIZADOR));
-        permisos.put("DECIDIR_ORDEN", EnumSet.of(Rol.AUTORIZADOR));
-        permisos.put("LISTAR_BITACORA", EnumSet.of(Rol.AUDITOR));
-        permisos.put("AUDITAR_BITACORA", EnumSet.of(Rol.AUDITOR));
+        Map<AccionPermitida, Set<Rol>> permisos = new EnumMap<>(AccionPermitida.class);
+        permisos.put(AccionPermitida.LOGOUT, EnumSet.allOf(Rol.class));
+        permisos.put(AccionPermitida.REGISTRAR_LLAVE, EnumSet.allOf(Rol.class));
+        permisos.put(AccionPermitida.CREAR_ORDEN, EnumSet.of(Rol.OPERADOR));
+        permisos.put(AccionPermitida.LISTAR_MIS_ORDENES, EnumSet.of(Rol.OPERADOR));
+        permisos.put(AccionPermitida.LISTAR_PENDIENTES, EnumSet.of(Rol.AUTORIZADOR));
+        permisos.put(AccionPermitida.OBTENER_ORDEN, EnumSet.of(Rol.AUTORIZADOR));
+        permisos.put(AccionPermitida.DECIDIR_ORDEN, EnumSet.of(Rol.AUTORIZADOR));
+        permisos.put(AccionPermitida.LISTAR_BITACORA, EnumSet.of(Rol.AUDITOR));
+        permisos.put(AccionPermitida.AUDITAR_BITACORA, EnumSet.of(Rol.AUDITOR));
         PERMISOS = Collections.unmodifiableMap(permisos);
     }
 
@@ -60,24 +61,18 @@ public final class Despachador {
         String accion = "DESCONOCIDA";
         Sesion sesion = null;
         try {
-            String solicitada = peticion.texto("accion");
-            if (!ACCION.matcher(solicitada).matches()) {
-                throw new ExcepcionValidacion("Acción desconocida");
-            }
-            accion = solicitada;
-            if ("LOGIN".equals(accion)) {
+            AccionPermitida solicitada = AccionPermitida.desdeNombre(peticion.texto("accion"));
+            accion = solicitada.name();
+            if (solicitada == AccionPermitida.LOGIN) {
                 return autenticacion.iniciarSesion(peticion, ip);
             }
-            Set<Rol> permitidos = PERMISOS.get(accion);
-            if (permitidos == null) {
-                throw new ExcepcionValidacion("Acción desconocida");
-            }
+            Set<Rol> permitidos = PERMISOS.get(solicitada);
             sesion = autenticacion.validarToken(peticion.texto("token"), ip);
             if (!permitidos.contains(sesion.rol())) {
                 throw new ExcepcionSeguridad("No tiene permiso para esta acción",
                         "el rol " + sesion.rol() + " intentó " + accion);
             }
-            return enrutar(accion, sesion, peticion);
+            return enrutar(solicitada, sesion, peticion);
         } catch (ExcepcionValidacion e) {
             registrarRechazo(sesion, peticion, accion, BitacoraSeguridad.RECHAZO, e.getMessage(), ip);
             return Mensaje.error(e.getMessage());
@@ -92,25 +87,25 @@ public final class Despachador {
         }
     }
 
-    private Mensaje enrutar(String accion, Sesion sesion, Mensaje peticion) throws SQLException {
+    private Mensaje enrutar(AccionPermitida accion, Sesion sesion, Mensaje peticion) throws SQLException {
         switch (accion) {
-            case "LOGOUT":
+            case LOGOUT:
                 return autenticacion.cerrarSesion(sesion);
-            case "REGISTRAR_LLAVE":
+            case REGISTRAR_LLAVE:
                 return autenticacion.registrarLlave(sesion, peticion);
-            case "CREAR_ORDEN":
+            case CREAR_ORDEN:
                 return ordenes.crear(sesion, peticion);
-            case "LISTAR_MIS_ORDENES":
+            case LISTAR_MIS_ORDENES:
                 return ordenes.listarMias(sesion);
-            case "LISTAR_PENDIENTES":
+            case LISTAR_PENDIENTES:
                 return ordenes.listarPendientes(sesion);
-            case "OBTENER_ORDEN":
+            case OBTENER_ORDEN:
                 return ordenes.obtener(sesion, peticion);
-            case "DECIDIR_ORDEN":
+            case DECIDIR_ORDEN:
                 return ordenes.decidir(sesion, peticion);
-            case "LISTAR_BITACORA":
+            case LISTAR_BITACORA:
                 return auditoria.listar(sesion, peticion);
-            case "AUDITAR_BITACORA":
+            case AUDITAR_BITACORA:
                 return auditoria.auditar(sesion);
             default:
                 throw new ExcepcionValidacion("Acción desconocida");

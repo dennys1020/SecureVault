@@ -1,6 +1,8 @@
 package securevault.core.dominio;
 
-import securevault.core.seguridad.Cripto;
+import securevault.comun.Cripto;
+import securevault.comun.ExcepcionValidacion;
+
 
 /** Primitiva de dominio: documento de respaldo de 1 byte a 512 KB. Se firma por su SHA-256. */
 public final class DocumentoRespaldo {

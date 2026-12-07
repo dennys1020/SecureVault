@@ -1,6 +1,7 @@
 package securevault.core.datos;
 
-import securevault.core.seguridad.Cripto;
+import securevault.comun.Cripto;
+
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

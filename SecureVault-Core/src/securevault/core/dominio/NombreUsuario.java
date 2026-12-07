@@ -1,5 +1,7 @@
 package securevault.core.dominio;
 
+import securevault.comun.ExcepcionValidacion;
+
 import java.util.regex.Pattern;
 
 /** Primitiva de dominio: nombre de usuario en minúsculas, 4 a 30 caracteres. */

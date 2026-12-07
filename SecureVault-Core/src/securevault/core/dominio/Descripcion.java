@@ -1,5 +1,7 @@
 package securevault.core.dominio;
 
+import securevault.comun.ExcepcionValidacion;
+
 import java.util.regex.Pattern;
 
 /** Primitiva de dominio: descripción de 5 a 500 caracteres, sin caracteres de control ni '|'. */

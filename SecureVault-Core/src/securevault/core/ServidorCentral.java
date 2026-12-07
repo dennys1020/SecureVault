@@ -1,12 +1,13 @@
 package securevault.core;
 
+import securevault.comun.CanalSeguroProxy;
+
 import securevault.core.datos.BitacoraSeguridad;
 import securevault.core.datos.ConexionBD;
 import securevault.core.datos.RepositorioOrdenes;
 import securevault.core.datos.RepositorioTokensRevocados;
 import securevault.core.datos.RepositorioUsuarios;
 import securevault.core.datos.ResultadoAuditoria;
-import securevault.core.red.CanalSeguroProxy;
 import securevault.core.red.ManejadorConexion;
 import securevault.core.seguridad.CifradoEnReposo;
 import securevault.core.seguridad.TokenAcceso;

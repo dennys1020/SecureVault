@@ -1,5 +1,7 @@
 package securevault.core.seguridad;
 
+import securevault.comun.Cripto;
+
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;

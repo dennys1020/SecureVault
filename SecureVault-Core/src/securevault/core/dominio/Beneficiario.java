@@ -1,5 +1,7 @@
 package securevault.core.dominio;
 
+import securevault.comun.ExcepcionValidacion;
+
 import java.util.regex.Pattern;
 
 /** Primitiva de dominio: nombre del beneficiario (letras, números y puntuación básica, 3 a 120). */

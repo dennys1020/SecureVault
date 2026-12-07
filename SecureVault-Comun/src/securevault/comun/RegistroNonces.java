@@ -1,4 +1,4 @@
-package securevault.core.red;
+package securevault.comun;
 
 import java.util.concurrent.ConcurrentHashMap;
 

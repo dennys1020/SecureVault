@@ -1,5 +1,7 @@
 package securevault.core.dominio;
 
+import securevault.comun.ExcepcionValidacion;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.regex.Pattern;

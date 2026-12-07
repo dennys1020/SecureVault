@@ -1,5 +1,7 @@
 package securevault.core.dominio;
 
+import securevault.comun.ExcepcionValidacion;
+
 /** Resultado que el Autorizador firma sobre una orden pendiente. */
 public enum Decision {
     APROBADA,
