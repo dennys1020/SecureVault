@@ -54,14 +54,14 @@ public final class Despachador {
     }
 
     public Mensaje atender(Mensaje peticion) {
-        String ip = peticion.textoOpcional("ipCliente", "desconocida");
+        String ip = peticion.textoOpcional(Mensaje.CAMPO_IP_CLIENTE, "desconocida");
         if (!IP.matcher(ip).matches()) {
             ip = "invalida";
         }
         String accion = "DESCONOCIDA";
         Sesion sesion = null;
         try {
-            AccionPermitida solicitada = AccionPermitida.desdeNombre(peticion.texto("accion"));
+            AccionPermitida solicitada = AccionPermitida.desdeNombre(peticion.texto(Mensaje.CAMPO_ACCION));
             accion = solicitada.name();
             if (solicitada == AccionPermitida.LOGIN) {
                 return autenticacion.iniciarSesion(peticion, ip);

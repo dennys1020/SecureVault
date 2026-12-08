@@ -18,6 +18,8 @@ import java.util.regex.Pattern;
  */
 public final class Mensaje {
 
+    public static final String CAMPO_ACCION = "accion";
+    public static final String CAMPO_IP_CLIENTE = "ipCliente";
     public static final String CAMPO_ESTADO = "estado";
     public static final String CAMPO_MENSAJE = "mensaje";
     public static final String ESTADO_OK = "OK";
