@@ -1,6 +1,6 @@
 package securevault.core;
 
-import java.util.Base64;
+import securevault.comun.VariablesEntorno;
 
 /**
  * Toda la configuración sensible sale de variables de entorno; nada de secretos en el código ni en archivos del repo.
@@ -30,47 +30,20 @@ public final class Configuracion {
     private final String contrasenaBd;
 
     private Configuracion() {
-        host = opcional("SV_HOST", "127.0.0.1");
-        puerto = Integer.parseInt(opcional("SV_PUERTO", "9443"));
-        ipProxy = opcional("SV_IP_PROXY", "127.0.0.1");
-        accessKeyId = requerida("SV_ACCESS_KEY_ID");
-        psk = llave("SV_PSK", 32, false);
-        llaveToken = llave("SV_LLAVE_TOKEN", 32, false);
-        llaveBd = llave("SV_LLAVE_BD", 32, true);
-        urlBd = opcional("SV_BD_URL", "jdbc:mysql://127.0.0.1:3306/securevault?sslMode=REQUIRED");
-        usuarioBd = opcional("SV_BD_USUARIO", "sv_core");
-        contrasenaBd = requerida("SV_BD_CONTRASENA");
+        host = VariablesEntorno.opcional("SV_HOST", "127.0.0.1");
+        puerto = VariablesEntorno.enteroOpcional("SV_PUERTO", 9443);
+        ipProxy = VariablesEntorno.opcional("SV_IP_PROXY", "127.0.0.1");
+        accessKeyId = VariablesEntorno.requerida("SV_ACCESS_KEY_ID");
+        psk = VariablesEntorno.llaveConMinimo("SV_PSK", 32);
+        llaveToken = VariablesEntorno.llaveConMinimo("SV_LLAVE_TOKEN", 32);
+        llaveBd = VariablesEntorno.llaveExacta("SV_LLAVE_BD", 32);
+        urlBd = VariablesEntorno.opcional("SV_BD_URL", "jdbc:mysql://127.0.0.1:3306/securevault?sslMode=REQUIRED");
+        usuarioBd = VariablesEntorno.opcional("SV_BD_USUARIO", "sv_core");
+        contrasenaBd = VariablesEntorno.requerida("SV_BD_CONTRASENA");
     }
 
     public static Configuracion desdeEntorno() {
         return new Configuracion();
-    }
-
-    private static String requerida(String nombre) {
-        String valor = System.getenv(nombre);
-        if (valor == null || valor.trim().isEmpty()) {
-            throw new IllegalStateException("Falta la variable de entorno " + nombre);
-        }
-        return valor.trim();
-    }
-
-    private static String opcional(String nombre, String porDefecto) {
-        String valor = System.getenv(nombre);
-        return valor == null || valor.trim().isEmpty() ? porDefecto : valor.trim();
-    }
-
-    private static byte[] llave(String nombre, int bytes, boolean exacta) {
-        byte[] valor;
-        try {
-            valor = Base64.getDecoder().decode(requerida(nombre));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("La variable " + nombre + " no es Base64 válido");
-        }
-        if (exacta ? valor.length != bytes : valor.length < bytes) {
-            throw new IllegalStateException("La variable " + nombre + " debe tener " + (exacta ? "" : "al menos ")
-                    + bytes + " bytes");
-        }
-        return valor;
     }
 
     public String host() { return host; }

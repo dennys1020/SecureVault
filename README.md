@@ -70,6 +70,7 @@ Código compartido por Core, Consola y Cliente, para no duplicarlo. Cada compone
 | `Cripto`, `Mensaje`, `CanalSeguroProxy`, `ExcepcionSeguridad`, `ExcepcionValidacion` | Movidas desde Core sin cambiar su comportamiento (tramo proxy ↔ servidor y formato de mensajes). |
 | `AccionPermitida` | Lista blanca de acciones. El servidor la usa para los permisos por rol y el proxy para rechazar cualquier otra. |
 | `TransporteTramas` | Leer y escribir una trama por línea, con tope de tamaño. |
+| `VariablesEntorno` | Leer la configuración (y las llaves en Base64) desde variables de entorno; la usan Core y el proxy. |
 | `SaludoProxy`, `ValidadorCertificadoProxy` | Saludo `CERT1` y validación del certificado del proxy contra la CA. |
 | `CifradoHibrido`, `ContextoSesion`, `CanalCliente`, `ReceptorCliente`, `PeticionRecibida` | Cifrado híbrido del tramo cliente ↔ proxy (`CLI1` / `CLI1R`). |
 
@@ -90,7 +91,30 @@ Si cualquier paso lanza `ExcepcionSeguridad`, el cliente cierra la conexión y m
 
 ## SecureVault-Consola (proxy)
 
-Escucha en el puerto 8443, recibe las tramas del cliente y las reenvía al servidor con `CanalSeguroProxy`.
+Escucha en el puerto 8443, presenta su certificado (`CERT1`), abre las tramas del cliente, aplica la lista blanca de acciones, sobrescribe `ipCliente` con la IP real y reenvía cada petición al servidor con `CanalSeguroProxy`. Cualquier trama inválida se registra en la consola (fecha, IP y motivo) y la conexión se cierra sin responder.
+
+### Ejecutar
+Primero genera los certificados (ver abajo). Luego define las variables en un archivo `entorno-proxy.ps1` (el `.gitignore` ya excluye `entorno*.ps1`) y cárgalo en la misma terminal:
+```powershell
+$env:SV_ACCESS_KEY_ID = 'la-misma-del-servidor'
+$env:SV_PSK = 'la-misma-del-servidor (Base64, 32 bytes o más)'
+$env:SV_PROXY_KEYSTORE = 'C:\SecureVault-llaves\proxy.p12'
+$env:SV_PROXY_KEYSTORE_CONTRASENA = 'la-que-pusiste-al-generar-proxy.p12'
+```
+```
+. .\entorno-proxy.ps1
+.\SecureVault-Consola\ejecutar-proxy.ps1 -Jdk 'C:\Program Files\Java\jdk1.8.0_202'
+```
+Opcionales: `SV_PROXY_HOST`/`SV_PROXY_PUERTO` (por defecto `0.0.0.0:8443`) y `SV_SERVIDOR_HOST`/`SV_SERVIDOR_PUERTO` (por defecto `127.0.0.1:9443`). El proxy no arranca si falta una variable, si el Access Key ID no cumple `^[A-Za-z0-9-]{8,64}$` o si la PSK mide menos de 32 bytes.
+
+### Probar sin el cliente JavaFX
+`securevault.consola.herramientas.ClienteDePruebaProxy` valida el certificado del proxy y hace `LOGIN` + `LOGOUT`, o envía una acción fuera de la lista blanca:
+```
+$env:SV_CA_CERTIFICADO = 'C:\SecureVault-llaves\ca.cer'
+$env:SV_PRUEBA_CONTRASENA = '...'; $env:SV_PRUEBA_PIN = '...'
+java -cp SecureVault-Consola\out securevault.consola.herramientas.ClienteDePruebaProxy login operador1
+java -cp SecureVault-Consola\out securevault.consola.herramientas.ClienteDePruebaProxy accion-no-permitida
+```
 
 ### Protocolo cliente ↔ proxy
 Cifrado híbrido (RSA-OAEP con SHA-256 + AES-256/GCM con una llave de sesión nueva por petición), una línea por mensaje:
