@@ -9,7 +9,10 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** Acepta conexiones de clientes y las atiende con un pool de hilos de tamaño fijo. */
+/**
+ * Acepta conexiones de clientes y las atiende con un pool de hilos de tamaño fijo. Antes de asignar un hilo aplica
+ * el rate limiting y el máximo de conexiones por IP; si no pasa, cierra el socket sin leer nada.
+ */
 final class ServidorProxy {
 
     private static final int HILOS = 16;
@@ -22,6 +25,7 @@ final class ServidorProxy {
     private final ConfiguracionProxy configuracion;
     private final byte[] saludo;
     private final ProcesadorPeticiones procesador;
+    private final ControlAcceso controlAcceso;
     private final ThreadPoolExecutor hilos = new ThreadPoolExecutor(HILOS, HILOS, SIN_TIEMPO_DE_VIDA_EXTRA,
             TimeUnit.MILLISECONDS, new ArrayBlockingQueue<Runnable>(CONEXIONES_EN_ESPERA));
 
@@ -29,6 +33,7 @@ final class ServidorProxy {
         this.configuracion = configuracion;
         this.saludo = saludo;
         this.procesador = procesador;
+        this.controlAcceso = new ControlAcceso(configuracion.peticionesPorSegundo(), configuracion.conexionesPorIp());
     }
 
     void atender() throws IOException {
@@ -42,10 +47,22 @@ final class ServidorProxy {
     }
 
     private void despachar(Socket socket) {
+        String ip = socket.getInetAddress().getHostAddress();
+        String motivoRechazo = controlAcceso.admitirConexion(ip, System.currentTimeMillis());
+        if (ControlAcceso.SIN_MOTIVO.equals(motivoRechazo)) {
+            asignarHilo(socket, ip);
+        } else {
+            RegistroEventos.rechazo(ip, motivoRechazo);
+            cerrar(socket);
+        }
+    }
+
+    private void asignarHilo(Socket socket, String ip) {
         try {
-            hilos.execute(new ManejadorCliente(socket, saludo, procesador));
+            hilos.execute(new ManejadorCliente(socket, saludo, procesador, controlAcceso));
         } catch (RejectedExecutionException e) {
-            RegistroEventos.rechazo(socket.getInetAddress().getHostAddress(), SIN_HILOS_LIBRES);
+            RegistroEventos.rechazo(ip, SIN_HILOS_LIBRES);
+            controlAcceso.liberarConexion(ip);
             cerrar(socket);
         }
     }

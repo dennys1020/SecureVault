@@ -57,7 +57,8 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
     private static final String SEPARADOR = " ";
     private static final String PROXY_CERRO_LA_CONEXION =
             "El proxy cerró la conexión sin responder (acción fuera de la lista blanca)";
-    private static final String PROXY_RESPONDIO = "FALLA: el proxy reenvió una acción que no está en la lista blanca";
+    private static final String PROXY_RESPONDIO =
+            "FALLA: el proxy reenvió una acción que no está en la lista blanca";
 
     private final Socket socket;
     private final InputStream entrada;
@@ -84,15 +85,20 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
         }
     }
 
+    /** Socket hacia el proxy configurado (SV_PROXY_DIRECCION y SV_PROXY_PUERTO), sin leer nada. */
+    static Socket abrirSocket() throws IOException {
+        return new Socket(VariablesEntorno.opcional(VARIABLE_DIRECCION, DIRECCION_POR_DEFECTO),
+                VariablesEntorno.enteroOpcional(ConfiguracionProxy.VARIABLE_PUERTO,
+                        ConfiguracionProxy.PUERTO_POR_DEFECTO));
+    }
+
     /** Se conecta al proxy, lee el saludo CERT1 y valida el certificado antes de enviar nada. */
-    private static ClienteDePruebaProxy conectar() throws IOException {
+    static ClienteDePruebaProxy conectar() throws IOException {
         X509Certificate certificadoCa;
         try (InputStream archivoCa = new FileInputStream(VariablesEntorno.requerida(VARIABLE_CERTIFICADO_CA))) {
             certificadoCa = ValidadorCertificadoProxy.leerCertificado(archivoCa);
         }
-        Socket socket = new Socket(VariablesEntorno.opcional(VARIABLE_DIRECCION, DIRECCION_POR_DEFECTO),
-                VariablesEntorno.enteroOpcional(ConfiguracionProxy.VARIABLE_PUERTO,
-                        ConfiguracionProxy.PUERTO_POR_DEFECTO));
+        Socket socket = abrirSocket();
         try {
             InputStream entrada = new BufferedInputStream(socket.getInputStream());
             OutputStream salida = new BufferedOutputStream(socket.getOutputStream());
@@ -129,7 +135,7 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
     }
 
     /** Cada petición usa una llave de sesión nueva, que se borra al salir del try. */
-    private Mensaje enviar(Mensaje peticion) throws IOException {
+    Mensaje enviar(Mensaje peticion) throws IOException {
         try (ContextoSesion contexto = ContextoSesion.nuevo()) {
             TransporteTramas.escribir(salida, canal.sellarPeticion(peticion, contexto, System.currentTimeMillis()));
             byte[] respuesta = TransporteTramas.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
@@ -139,7 +145,7 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
         }
     }
 
-    private static Mensaje peticion(AccionPermitida accion) {
+    static Mensaje peticion(AccionPermitida accion) {
         return new Mensaje().poner(Mensaje.CAMPO_ACCION, accion.name());
     }
 
