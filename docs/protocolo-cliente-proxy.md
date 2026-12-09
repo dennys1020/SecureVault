@@ -126,6 +126,8 @@ Controles contra denegación de servicio, además del rate limiting y el tamaño
 
 | Control | Valor | Para qué |
 |---|---|---|
+| Rate limiting por IP (token bucket) | 5 peticiones/s con ráfaga de 10 (`SV_PROXY_PETICIONES_POR_SEGUNDO`); cada conexión nueva y cada trama gastan una ficha | Una IP no puede inundar al proxy ni al servidor; al exceder, el proxy cierra la conexión. |
+| Conexiones simultáneas por IP | 5 (`SV_PROXY_CONEXIONES_POR_IP`) | Una sola IP no puede ocupar todos los hilos del proxy. |
 | Inactividad del socket del cliente (`setSoTimeout`) | 60 s, igual que Core | Libera hilos de clientes que abren conexión y no envían nada. |
 | Tiempo máximo para recibir una trama completa | 10 s | Evita que un cliente lento (tipo Slowloris) retenga un hilo enviando bytes de a poco. |
 | Timeout de conexión al servidor | 3 s | El proxy no se queda esperando si el servidor está caído. |

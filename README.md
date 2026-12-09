@@ -116,6 +116,17 @@ java -cp SecureVault-Consola\out securevault.consola.herramientas.ClienteDePrueb
 java -cp SecureVault-Consola\out securevault.consola.herramientas.ClienteDePruebaProxy accion-no-permitida
 ```
 
+### Controles contra denegación de servicio
+Rate limiting por IP (5 peticiones/s, ráfaga de 10), máximo 5 conexiones simultáneas por IP, 60 s de inactividad, 10 s para completar una trama (Slowloris), timeouts hacia el servidor (3 s para conectar, 10 s para responder) y circuit breaker (se abre tras 5 fallos seguidos del servidor, 30 s). Detalle en la sección 7 del protocolo.
+
+`PruebaDenegacionServicio` genera la evidencia de cada control (con el proxy corriendo y las mismas variables del cliente de prueba):
+```
+java -cp SecureVault-Consola\out securevault.consola.herramientas.PruebaDenegacionServicio peticiones
+java -cp SecureVault-Consola\out securevault.consola.herramientas.PruebaDenegacionServicio conexiones
+java -cp SecureVault-Consola\out securevault.consola.herramientas.PruebaDenegacionServicio lenta
+```
+Resultados esperados: la conexión se corta tras unas 10 peticiones; de 20 conexiones solo se aceptan 5; la trama lenta se corta a los 10 s. Cada rechazo aparece en la consola del proxy.
+
 ### Protocolo cliente ↔ proxy
 Cifrado híbrido (RSA-OAEP con SHA-256 + AES-256/GCM con una llave de sesión nueva por petición), una línea por mensaje:
 ```
