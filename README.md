@@ -10,6 +10,62 @@ Sistema de gestión y autorización de órdenes financieras críticas (proyecto 
 | `SecureVault-Core/` | Servidor central + script MySQL | C |
 | `docs/` | Casos de uso, secuencia, matriz de vulnerabilidades, pruebas | Todos |
 
+## SecureVault-Cliente
+
+Para probar el inicio de sesión, inicia el servidor central y el proxy. Consigue el
+certificado público `ca.cer` del equipo que administra el proxy, por un canal confiable.
+Desde la raíz del repositorio, configura la conexión y ejecuta el cliente en PowerShell:
+
+```powershell
+$env:SV_CLIENTE_CA = 'C:\SecureVault-llaves\ca.cer'
+$env:SV_PROXY_HOST = '127.0.0.1'
+$env:SV_PROXY_PUERTO = '8443'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SecureVault-Cliente\ejecutar-cliente.ps1
+```
+
+Cambia la dirección si el proxy corre en otra máquina. Si omites esas variables,
+el cliente busca `ca.cer` en `SecureVault-Cliente` y se conecta a `127.0.0.1:8443`.
+El script compila el cliente y el módulo compartido con Java 8 y JavaFX.
+
+
+### Compilar con Maven
+
+Usa Maven 3.9 y un JDK 8 que incluya JavaFX. En PowerShell, desde la raíz del repositorio:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk1.8.0_202'
+mvn -f .\SecureVault-Cliente\pom.xml clean package
+& "$env:JAVA_HOME\bin\java.exe" -jar .\SecureVault-Cliente\target\securevault-cliente-1.0-SNAPSHOT.jar
+```
+
+El JAR contiene las clases de `SecureVault-Comun` y las vistas, estilos e imágenes del cliente.
+Para iniciar sesión, configura las variables del proxy descritas arriba. Al ejecutar desde la raíz
+con el JAR, usa una ruta absoluta en `SV_CLIENTE_CA`.
+
+
+### Llaves de usuario y operaciones
+
+Cada usuario que firme necesita su propio almacén PKCS12. Si todavía no tiene
+uno, puede crearlo con el JDK 8 en una carpeta local fuera del repositorio:
+
+```powershell
+& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -alias firma -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -storetype PKCS12 -keystore "$env:USERPROFILE\securevault-usuario.p12"
+```
+
+En el cliente, selecciona **Usar almacén PKCS12**, elige el archivo y escribe su
+alias. Usa **Registrar llave pública** la primera vez. El servidor permite una
+llave pública por cuenta. El cliente solicita la contraseña del almacén al
+registrar o firmar.
+
+- **Operador**. Crea una orden con monto, beneficiario, descripción y respaldo
+  de 1 byte a 512 KB. Consulta su estado desde **Mis órdenes**.
+- **Autorizador**. Consulta pendientes, verifica la firma y confirma la
+  aprobación o el rechazo con su llave local y el PIN del teclado virtual.
+- **Auditor**. Consulta los registros y ejecuta **Verificar integridad** para
+  comprobar la cadena SHA-256.
+- **Cerrar sesión**. Solicita revocar el token y vuelve a la pantalla de acceso.
+
+
 ## SecureVault-Core
 
 ### Base de datos

@@ -13,22 +13,13 @@ import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
-/**
- * Acceso puntual a un keystore PKCS#12 local y firma de órdenes.
- * El llamador entrega un arreglo de contraseña de un solo uso: este método lo limpia.
- * La ruta, el alias y los bytes de la orden no deben contener credenciales.
- */
 public final class AlmacenLlavesLocal {
     private static final String TIPO_KEYSTORE = "PKCS12";
     private static final String ALGORITMO_FIRMA = "SHA256withRSA";
 
-    private AlmacenLlavesLocal() { }
+    private AlmacenLlavesLocal() {
+    }
 
-    /**
-     * Firma los bytes canónicos de una orden con RSA/SHA-256.
-     * La contraseña se consume y se sobrescribe tanto si la operación termina bien
-     * como si ocurre una excepción. El keystore nunca se copia al repositorio.
-     */
     public static byte[] firmarOrden(Path rutaKeystore, char[] contrasena,
                                      String alias, byte[] ordenCanonica)
             throws IOException, GeneralSecurityException {
@@ -61,7 +52,6 @@ public final class AlmacenLlavesLocal {
         }
     }
 
-    /** Lee el certificado público asociado al alias; consume y limpia la contraseña. */
     public static X509Certificate obtenerCertificado(Path rutaKeystore,
                                                        char[] contrasena,
                                                        String alias)
@@ -75,6 +65,12 @@ public final class AlmacenLlavesLocal {
         try {
             KeyStore almacen = cargar(rutaKeystore, contrasena);
             Certificate certificado = almacen.getCertificate(alias);
+            Key llave = almacen.getKey(alias, contrasena);
+            if (!(llave instanceof PrivateKey)
+                    || !"RSA".equalsIgnoreCase(llave.getAlgorithm())) {
+                throw new GeneralSecurityException(
+                        "El alias debe contener una llave privada RSA.");
+            }
             if (!(certificado instanceof X509Certificate)) {
                 throw new GeneralSecurityException("No existe un certificado X.509 para el alias.");
             }

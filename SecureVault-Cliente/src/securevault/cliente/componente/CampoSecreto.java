@@ -1,17 +1,17 @@
 package securevault.cliente.componente;
 
 import java.util.Arrays;
+
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
-/** Campo enmascarado que conserva la entrada sensible en un arreglo de caracteres. */
 public final class CampoSecreto extends TextField {
     private static final int CAPACIDAD_MAXIMA = 128;
     private final char[] secreto = new char[CAPACIDAD_MAXIMA];
     private int longitud;
     private int maxLength = CAPACIDAD_MAXIMA;
-    private boolean numericOnly;
+    private boolean soloTecladoVirtual;
 
     public CampoSecreto() {
         setEditable(false);
@@ -22,25 +22,44 @@ public final class CampoSecreto extends TextField {
 
     private void capturar(KeyEvent evento) {
         String caracter = evento.getCharacter();
-        if (caracter != null && !caracter.isEmpty()) {
+        if (!soloTecladoVirtual && caracter != null && !caracter.isEmpty()) {
             char valor = caracter.charAt(0);
-            boolean permitido = !Character.isISOControl(valor)
-                    && (!numericOnly || Character.isDigit(valor));
-            if (permitido && longitud < maxLength) {
-                secreto[longitud++] = valor;
-                mostrarMascara();
+            if (!Character.isISOControl(valor)) {
+                agregar(valor);
             }
         }
         evento.consume();
     }
 
     private void editar(KeyEvent evento) {
-        if (evento.getCode() == KeyCode.BACK_SPACE || evento.getCode() == KeyCode.DELETE) {
-            if (longitud > 0) secreto[--longitud] = '\0';
+        KeyCode tecla = evento.getCode();
+        if (tecla == KeyCode.BACK_SPACE || tecla == KeyCode.DELETE) {
+            if (!soloTecladoVirtual) {
+                borrarUltimo();
+            }
+            evento.consume();
+        } else if (evento.isControlDown() && tecla == KeyCode.V) {
+            evento.consume();
+        }
+    }
+
+    private void agregar(char valor) {
+        if (longitud < maxLength) {
+            secreto[longitud++] = valor;
             mostrarMascara();
-            evento.consume();
-        } else if (evento.isControlDown() && evento.getCode() == KeyCode.V) {
-            evento.consume();
+        }
+    }
+
+    public void ingresarDigito(char digito) {
+        if (soloTecladoVirtual && digito >= '0' && digito <= '9') {
+            agregar(digito);
+        }
+    }
+
+    public void borrarUltimo() {
+        if (longitud > 0) {
+            secreto[--longitud] = '\0';
+            mostrarMascara();
         }
     }
 
@@ -64,8 +83,9 @@ public final class CampoSecreto extends TextField {
         }
     }
 
-    public void setNumericOnly(boolean numericOnly) {
-        this.numericOnly = numericOnly;
+    public void usarSoloTecladoVirtual() {
+        soloTecladoVirtual = true;
+        setFocusTraversable(false);
     }
 
     public int longitud() {

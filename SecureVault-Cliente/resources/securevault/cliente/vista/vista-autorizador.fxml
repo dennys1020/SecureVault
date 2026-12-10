@@ -3,37 +3,45 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Separator?>
-<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane prefHeight="468.0" prefWidth="1000.0" styleClass="nr-root" stylesheets="@css/securevault.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1">
-  <VBox maxWidth="540.0" prefHeight="512.0" prefWidth="540.0" spacing="13.0" styleClass="nr-form">
-    <padding><Insets bottom="25.0" left="30.0" right="30.0" top="25.0" /></padding>
-    <HBox alignment="CENTER_LEFT" spacing="12.0">
-      <VBox spacing="3.0"><Label styleClass="nr-bank-name" text="Transferencias" /><Label styleClass="nr-bank-subtitle" text="Autorizaciones" /></VBox>
-      <Region HBox.hgrow="ALWAYS" />
-      <Label styleClass="nr-role" text="AUTORIZADOR" />
-    </HBox>
-    <Separator />
-    <HBox alignment="CENTER_LEFT" spacing="8.0">
-      <VBox spacing="4.0"><Label styleClass="nr-title" text="Autorización de transferencia" /><Label styleClass="nr-subtitle" text="Orden SV-2026-0042  ·  Pendiente" /></VBox>
-    </HBox>
-    <VBox spacing="5.0"><Label styleClass="nr-label" text="BENEFICIARIO" /><TextField editable="false" styleClass="nr-value" text="Servicios Delta, S.A. de C.V. (DEMO)" /></VBox>
-    <HBox spacing="12.0">
-      <VBox spacing="5.0" HBox.hgrow="ALWAYS"><Label styleClass="nr-label" text="CUENTA DE ORIGEN" /><TextField editable="false" styleClass="nr-value" text="••••  ••••  ••••  1042" /></VBox>
-      <VBox spacing="5.0" HBox.hgrow="ALWAYS"><Label styleClass="nr-label" text="CUENTA DESTINO" /><TextField editable="false" styleClass="nr-value" text="••••  ••••  ••••  4821" /></VBox>
-    </HBox>
-    <HBox spacing="12.0">
-      <VBox spacing="5.0" HBox.hgrow="ALWAYS"><Label styleClass="nr-label" text="MONTO" /><TextField editable="false" styleClass="nr-value nr-amount" text="\$128,450.00 MXN" /></VBox>
-      <VBox spacing="5.0" HBox.hgrow="ALWAYS"><Label styleClass="nr-label" text="REFERENCIA" /><TextField editable="false" styleClass="nr-value" text="Pago de servicios · diciembre" /></VBox>
-    </HBox>
-    <HBox alignment="CENTER_RIGHT" spacing="10.0">
-      <Button disable="true" styleClass="nr-secondary-button" text="Rechazar" />
-      <Button disable="true" styleClass="nr-primary-button" text="Verificar y autorizar" />
-    </HBox>
-  </VBox>
-</StackPane>
+<BorderPane xmlns="http://javafx.com/javafx/8.0.202"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="securevault.cliente.controlador.PanelRolController"
+            styleClass="fondo">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="barra-superior">
+            <Label text="SECUREVAULT" styleClass="marca" />
+            <Label text="AUTORIZADOR" styleClass="insignia" />
+            <Label fx:id="usuario" styleClass="insignia" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button id="configurarLlave" text="Usar almacén PKCS12" onAction="#configurarLlave" />
+            <Button fx:id="registrarLlave" text="Registrar llave pública" onAction="#registrarLlave" />
+            <Button id="cerrarSesion" text="Cerrar sesión" onAction="#cerrarSesion" />
+        </HBox>
+    </top>
+    <center>
+        <VBox fx:id="panel" spacing="14.0" styleClass="panel-principal">
+            <BorderPane.margin><Insets top="18" right="24" bottom="24" left="24" /></BorderPane.margin>
+            <Label text="Autorización de transferencias" styleClass="titulo" />
+            <Label fx:id="llave" styleClass="texto-secundario" />
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Button id="pendientes" text="Órdenes pendientes" onAction="#listarOrdenes" styleClass="boton-principal" />
+                <Button fx:id="revisar" text="Verificar firma" onAction="#revisarOrden" disable="true" />
+                <Button fx:id="aprobar" text="Aprobar" onAction="#aprobarOrden" disable="true" />
+                <Button fx:id="rechazar" text="Rechazar" onAction="#rechazarOrden" disable="true" />
+            </HBox>
+            <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+                <ListView fx:id="filas" prefWidth="320.0" />
+                <TextArea fx:id="detalle" editable="false" wrapText="true" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <Label fx:id="estado" styleClass="aviso" maxWidth="Infinity" wrapText="true" />
+        </VBox>
+    </center>
+</BorderPane>

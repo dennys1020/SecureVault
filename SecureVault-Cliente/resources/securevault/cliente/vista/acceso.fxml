@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane styleClass="fondo" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.AccesoController">
+<BorderPane styleClass="fondo" xmlns="http://javafx.com/javafx/8.0.202" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.AccesoController">
     <center>
         <HBox alignment="CENTER" maxWidth="900.0" spacing="32.0">
             <VBox alignment="CENTER_LEFT" prefWidth="360.0" spacing="18.0" styleClass="panel-marca">
@@ -27,7 +27,7 @@
                </image>
             </ImageView>
             </VBox>
-            <VBox alignment="CENTER_LEFT" prefWidth="400.0" spacing="14.0" styleClass="panel-acceso">
+            <VBox alignment="CENTER_LEFT" prefWidth="400.0" spacing="10.0" styleClass="panel-acceso">
                 <padding><Insets bottom="34.0" left="38.0" right="38.0" top="34.0" /></padding>
                 <Label styleClass="titulo" text="Identifícate" />
                 <Label styleClass="texto-secundario" text="Ingresa tus datos" />
@@ -36,9 +36,9 @@
                 <Label styleClass="etiqueta" text="CONTRASEÑA" />
                 <securevault.cliente.componente.CampoSecreto fx:id="contrasenaField" maxWidth="Infinity" promptText="Contraseña" styleClass="campo" />
                 <Label styleClass="etiqueta" text="Código de verificación" />
-                <securevault.cliente.componente.CampoSecreto fx:id="pinField" maxWidth="Infinity" promptText="Escribe el código de 6 dígitos" styleClass="campo" />
+                <securevault.cliente.componente.TecladoVirtual fx:id="tecladoPin" accessibleText="Teclado virtual para el código" />
                 <Label fx:id="estadoAcceso" minHeight="20.0" styleClass="estado" text="" wrapText="true" />
-                <Button maxWidth="Infinity" onAction="#validarAcceso" styleClass="boton-principal" text="Validar acceso" />
+                <Button fx:id="botonAcceso" maxWidth="Infinity" onAction="#validarAcceso" styleClass="boton-principal" text="Validar acceso" />
             </VBox>
         </HBox>
     </center>

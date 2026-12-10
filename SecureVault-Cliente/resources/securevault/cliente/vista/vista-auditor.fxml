@@ -1,11 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<BorderPane xmlns="http://javafx.com/javafx/8.0.202" xmlns:fx="http://javafx.com/fxml/1" styleClass="fondo">
-  <top><HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="barra-superior"><padding><Insets top="18" right="28" bottom="18" left="28"/></padding><Label text="SECUREVAULT" styleClass="marca"/><Label text="AUDITOR" styleClass="insignia"/></HBox></top>
-  <center><VBox alignment="CENTER_LEFT" spacing="18.0" maxWidth="760.0" styleClass="panel-principal"><padding><Insets top="36" right="42" bottom="36" left="42"/></padding><Label text="Auditoría" styleClass="titulo"/><Label text="Consulta eventos registrados y el resultado de verificación de la bitácora encadenada." styleClass="texto-secundario" wrapText="true"/><HBox spacing="14.0"><Button text="Consultar bitácora" disable="true" styleClass="boton-principal"/><Button text="Verificar integridad" disable="true" styleClass="boton-secundario"/></HBox><Label text="Vista de solo lectura. La verificación depende de los datos que entregue el servidor." styleClass="aviso" wrapText="true"/></VBox></center>
-  <bottom><HBox alignment="CENTER_LEFT"><padding><Insets top="16" right="28" bottom="16" left="28"/></padding><Label text="Acceso de auditor sujeto al token y alcance autorizado" styleClass="pie"/></HBox></bottom>
+
+<BorderPane xmlns="http://javafx.com/javafx/8.0.202"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="securevault.cliente.controlador.PanelRolController"
+            styleClass="fondo">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="barra-superior">
+            <Label text="SECUREVAULT" styleClass="marca" />
+            <Label text="AUDITOR" styleClass="insignia" />
+            <Label fx:id="usuario" styleClass="insignia" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button id="configurarLlave" text="Usar almacén PKCS12" onAction="#configurarLlave" />
+            <Button fx:id="registrarLlave" text="Registrar llave pública" onAction="#registrarLlave" />
+            <Button id="cerrarSesion" text="Cerrar sesión" onAction="#cerrarSesion" />
+        </HBox>
+    </top>
+    <center>
+        <VBox fx:id="panel" spacing="14.0" styleClass="panel-principal">
+            <BorderPane.margin><Insets top="18" right="24" bottom="24" left="24" /></BorderPane.margin>
+            <Label text="Auditoría de seguridad" styleClass="titulo" />
+            <Label fx:id="llave" styleClass="texto-secundario" />
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Button id="consultarBitacora" text="Consultar bitácora" onAction="#listarBitacora" styleClass="boton-principal" />
+                <Button id="auditarBitacora" text="Verificar integridad" onAction="#auditarBitacora" />
+                <Spinner fx:id="limite" prefWidth="90.0" accessibleText="Máximo de registros" />
+            </HBox>
+            <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+                <ListView fx:id="filas" prefWidth="320.0" />
+                <TextArea fx:id="detalle" editable="false" wrapText="true" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <Label fx:id="estado" styleClass="aviso" maxWidth="Infinity" wrapText="true" />
+        </VBox>
+    </center>
 </BorderPane>

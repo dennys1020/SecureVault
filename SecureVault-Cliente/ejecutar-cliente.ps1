@@ -15,7 +15,7 @@ try {
     $salida = Join-Path $PSScriptRoot 'out'
     $recursos = Join-Path $PSScriptRoot 'resources'
     New-Item -ItemType Directory -Force -Path $salida | Out-Null
-    $fuentes = (Get-ChildItem -LiteralPath 'src' -Recurse -Filter '*.java').FullName
+    $fuentes = (Get-ChildItem -LiteralPath 'src', '../SecureVault-Comun/src' -Recurse -Filter '*.java').FullName
     & $compilador -encoding UTF-8 -d $salida $fuentes
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

@@ -11,10 +11,10 @@ import javafx.scene.Scene;
 final class RecursosVista {
     private static final String BASE = "securevault/cliente/vista/";
 
-    private RecursosVista() { }
+    private RecursosVista() {
+    }
 
     static URL buscar(String nombre) throws IOException {
-        // Durante el desarrollo, prioriza los recursos del proyecto sobre la salida del IDE.
         Path ruta = Paths.get(BASE + nombre);
         Path desdeRaiz = Paths.get("SecureVault-Cliente", "resources").resolve(ruta);
         if (Files.isRegularFile(desdeRaiz)) {

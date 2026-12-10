@@ -1,11 +1,11 @@
-﻿
+
 .fondo { -fx-background-color: #101614; }
 .panel-marca { -fx-background-color: linear-gradient(to bottom right, #172820, #253b30); -fx-background-radius: 18; }
 .panel-acceso { -fx-background-color: #f5f6f2; -fx-background-radius: 18; }
 .marca { -fx-text-fill: #c2d6bd; -fx-font-size: 15px; -fx-font-weight: bold; }
 .titulo-lateral { -fx-text-fill: white; -fx-font-size: 30px; -fx-font-weight: bold; }
-.titulo { -fx-text-fill: #17251d; -fx-font-size: 27px; -fx-font-weight: bold; }
-.texto-secundario { -fx-text-fill: #66746b; -fx-font-size: 13px; }
+.panel-acceso .titulo { -fx-text-fill: #17251d; -fx-font-size: 27px; -fx-font-weight: bold; }
+.panel-acceso .texto-secundario { -fx-text-fill: #66746b; -fx-font-size: 13px; }
 .etiqueta { -fx-text-fill: #405348; -fx-font-size: 11px; -fx-font-weight: bold; }
 .etiqueta-seguridad { -fx-text-fill: #c2d6bd; -fx-font-size: 10px; -fx-font-weight: bold; }
 .campo { -fx-background-color: white; -fx-border-color: #cbd5cc; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 11; }
@@ -28,7 +28,6 @@
 .pie { -fx-text-fill: #788b99; -fx-font-size: 11px; }
 
 
-/* Pantalla de autorización: sobria, operativa y centrada en la evidencia. */
 .review-root { -fx-background-color: #f2f4f3; }
 .review-topbar { -fx-background-color: #ffffff; -fx-padding: 12 26 12 26; -fx-border-color: #dfe5e2; -fx-border-width: 0 0 1 0; }
 .review-mark { -fx-background-color: #173d3a; -fx-background-radius: 5; -fx-text-fill: #ffffff; -fx-font-size: 15px; -fx-font-weight: bold; -fx-padding: 9 10 9 10; }
@@ -73,7 +72,6 @@
 .review-footer-brand { -fx-text-fill: #52615d; -fx-font-size: 9px; -fx-font-weight: bold; }
 
 
-/* Estilo del formulario de autorizacion */
 .nr-root { -fx-background-color: #ecefed; }
 .nr-form { -fx-background-color: #ffffff; -fx-background-radius: 4; -fx-border-color: #d9dfdc; -fx-border-radius: 4; -fx-effect: dropshadow(gaussian, rgba(22, 37, 32, 0.12), 16, 0.12, 0, 4); }
 .nr-bank-name { -fx-text-fill: #24342f; -fx-font-size: 15px; -fx-font-weight: bold; }
