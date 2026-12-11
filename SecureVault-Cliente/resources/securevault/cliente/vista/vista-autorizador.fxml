@@ -15,12 +15,12 @@
 <BorderPane xmlns="http://javafx.com/javafx/8.0.202"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="securevault.cliente.controlador.PanelRolController"
-            style="-fx-background-color: #101614;">
+            style="-fx-background-color: #e8eff7;">
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-background-color: #17232d; -fx-padding: 14 22 14 22;">
-            <Label text="SECUREVAULT" style="-fx-text-fill: #f4f7fa; -fx-font-size: 18px; -fx-font-weight: bold;" />
-            <Label text="AUTORIZADOR" style="-fx-background-color: #243746; -fx-text-fill: #c8d5df; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
-            <Label fx:id="usuario" style="-fx-background-color: #243746; -fx-text-fill: #c8d5df; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
+        <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-background-color: #3d6a99; -fx-padding: 14 22 14 22;">
+            <Label text="SECUREVAULT" style="-fx-text-fill: #ffffff; -fx-font-size: 18px; -fx-font-weight: bold;" />
+            <Label text="AUTORIZADOR" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
+            <Label fx:id="usuario" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
             <Region HBox.hgrow="ALWAYS" />
             <Button id="configurarLlave" text="Usar almacén PKCS12" onAction="#configurarLlave" />
             <Button fx:id="registrarLlave" text="Registrar llave pública" onAction="#registrarLlave" />
@@ -28,12 +28,12 @@
         </HBox>
     </top>
     <center>
-        <VBox fx:id="panel" spacing="14.0" style="-fx-background-color: #18242f; -fx-padding: 24; -fx-background-radius: 12; -fx-border-color: #2d414f; -fx-border-radius: 12;">
+        <VBox fx:id="panel" spacing="14.0" style="-fx-background-color: #f7fafd; -fx-padding: 24; -fx-background-radius: 12; -fx-border-color: #c9d8e8; -fx-border-radius: 12;">
             <BorderPane.margin><Insets top="18" right="24" bottom="24" left="24" /></BorderPane.margin>
-            <Label text="Autorización de transferencias" style="-fx-text-fill: #f4f7fa; -fx-font-size: 24px; -fx-font-weight: bold;" />
-            <Label fx:id="llave" style="-fx-text-fill: #a8b7c4; -fx-font-size: 13px;" />
+            <Label text="Autorización de transferencias" style="-fx-text-fill: #1f3a56; -fx-font-size: 24px; -fx-font-weight: bold;" />
+            <Label fx:id="llave" style="-fx-text-fill: #5b7189; -fx-font-size: 13px;" />
             <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <BotonConResalte id="pendientes" text="Órdenes pendientes" onAction="#listarOrdenes" style="-fx-background-color: #315740; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" colorResalte="#254733" />
+                <BotonConResalte id="pendientes" text="Órdenes pendientes" onAction="#listarOrdenes" style="-fx-background-color: #4a78a8; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" colorResalte="#3b6591" />
                 <Button fx:id="revisar" text="Verificar firma" onAction="#revisarOrden" disable="true" />
                 <Button fx:id="aprobar" text="Aprobar" onAction="#aprobarOrden" disable="true" />
                 <Button fx:id="rechazar" text="Rechazar" onAction="#rechazarOrden" disable="true" />
@@ -42,7 +42,7 @@
                 <ListView fx:id="filas" prefWidth="320.0" />
                 <TextArea fx:id="detalle" editable="false" wrapText="true" HBox.hgrow="ALWAYS" />
             </HBox>
-            <Label fx:id="estado" style="-fx-background-color: #243746; -fx-text-fill: #d0dce5; -fx-padding: 12; -fx-background-radius: 8;" maxWidth="Infinity" wrapText="true" />
+            <Label fx:id="estado" style="-fx-background-color: #dfe9f4; -fx-text-fill: #24405c; -fx-padding: 12; -fx-background-radius: 8;" maxWidth="Infinity" wrapText="true" />
         </VBox>
     </center>
 </BorderPane>
