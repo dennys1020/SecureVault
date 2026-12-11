@@ -28,7 +28,7 @@ En las máquinas de destino solo se requieren los archivos de ejecución.
 |---|---|---|
 | Cliente | `SecureVault-Cliente/target/securevault-cliente-1.0-SNAPSHOT.jar` | Certificado público `ca.cer` y almacenes PKCS12 de los usuarios que firman |
 | Proxy | `SecureVault-Consola/target/securevault-proxy-1.0-SNAPSHOT.jar` | `proxy.p12` firmado por la CA de SecureVault |
-| Servidor central y MySQL | `SecureVault-Core/target/securevault-core-1.0-SNAPSHOT.jar` | `SecureVault-Core/sql/securevault.sql` para inicializar una base nueva de prueba |
+| Servidor central y MySQL | `SecureVault-Core/target/securevault-core-1.0-SNAPSHOT.jar` | Script de base de datos `securevault.sql` (se entrega por separado, no está en el repo) |
 
 El JAR del servidor incluye MySQL Connector/J. Usa el JDK 8 con JavaFX en el
 cliente y Java 8 en los dos procesos de consola. Conserva `ca.p12` con el
@@ -123,8 +123,9 @@ registrar o firmar.
 ## SecureVault-Core
 
 ### Base de datos
+El script `securevault.sql` se entrega por separado (el repositorio solo contiene código). Ejecútalo como root desde la carpeta donde lo tengas:
 ```
-mysql -u root -p --default-character-set=utf8mb4 < SecureVault-Core/sql/securevault.sql
+Get-Content securevault.sql -Encoding UTF8 | mysql -u root -p --default-character-set=utf8mb4
 ```
 Crea las tablas `usuarios`, `roles`, `ordenes`, `tokens_revocados` y `bitacora_seguridad`, los datos de demostración y el usuario JDBC `sv_core` (SELECT, INSERT, UPDATE en tablas operativas; solo SELECT, INSERT en la bitácora). Cambia su contraseña antes de usarlo.
 
