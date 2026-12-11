@@ -218,16 +218,20 @@ Si cualquier paso lanza `ExcepcionSeguridad`, el cliente cierra la conexión y m
 Escucha en el puerto 8443, presenta su certificado (`CERT1`), abre las tramas del cliente, aplica la lista blanca de acciones, sobrescribe `ipCliente` con la IP real y reenvía cada petición al servidor con `CanalSeguroProxy`. Cualquier trama inválida se registra en la consola (fecha, IP y motivo) y la conexión se cierra sin responder.
 
 ### Ejecutar
-Primero genera los certificados (ver abajo). Luego define las variables en un archivo `entorno-proxy.ps1` (el `.gitignore` ya excluye `entorno*.ps1`) y cárgalo en la misma terminal:
+Primero genera los certificados (ver abajo). Luego define las variables en la terminal donde vas a arrancar el proxy, o en un archivo `entorno-proxy.ps1` fuera del control de versiones (el `.gitignore` ya excluye `entorno*.ps1`):
 ```powershell
 $env:SV_ACCESS_KEY_ID = 'la-misma-del-servidor'
 $env:SV_PSK = 'la-misma-del-servidor (Base64, 32 bytes o más)'
 $env:SV_PROXY_KEYSTORE = 'C:\SecureVault-llaves\proxy.p12'
 $env:SV_PROXY_KEYSTORE_CONTRASENA = 'la-que-pusiste-al-generar-proxy.p12'
 ```
-```
-. .\entorno-proxy.ps1
-.\SecureVault-Consola\ejecutar-proxy.ps1 -Jdk 'C:\Program Files\Java\jdk1.8.0_202'
+Compila el proxy junto con `SecureVault-Comun` y arráncalo desde la raíz del repo:
+```powershell
+$jdk = 'C:\Program Files\Java\jdk1.8.0_202'
+$fuentes = (Get-ChildItem SecureVault-Consola\src, SecureVault-Comun\src -Recurse -Filter *.java).FullName
+New-Item -ItemType Directory -Force SecureVault-Consola\out | Out-Null
+& "$jdk\bin\javac.exe" -encoding UTF-8 -d SecureVault-Consola\out $fuentes
+& "$jdk\bin\java.exe" -cp SecureVault-Consola\out securevault.consola.ProxyAplicacion
 ```
 Opcionales: `SV_PROXY_HOST`/`SV_PROXY_PUERTO` (por defecto `0.0.0.0:8443`) y `SV_SERVIDOR_HOST`/`SV_SERVIDOR_PUERTO` (por defecto `127.0.0.1:9443`). El proxy no arranca si falta una variable, si el Access Key ID no cumple `^[A-Za-z0-9-]{8,64}$` o si la PSK mide menos de 32 bytes.
 
@@ -261,7 +265,5 @@ CLI1R|marcaTiempoMs|cuerpoB64
 Detalle de los campos, validaciones del proxy, catálogo de acciones y variables de entorno: [`docs/protocolo-cliente-proxy.md`](docs/protocolo-cliente-proxy.md).
 
 ### Certificados
-```
-.\SecureVault-Consola\scripts\generar-certificados.ps1 -Destino C:\SecureVault-llaves
-```
+Se generan a mano con `keytool` (JDK 8) en una carpeta fuera del repo, por ejemplo `C:\SecureVault-llaves`, con los comandos de la sección 2 de [`docs/protocolo-cliente-proxy.md`](docs/protocolo-cliente-proxy.md). `keytool` pide la contraseña de cada almacén.
 Pide dos contraseñas (CA y proxy) y genera `ca.p12`, `ca.cer`, `proxy.p12` y `proxy.cer` en una carpeta fuera del repo. `ca.cer` va al cliente, `proxy.p12` al proxy y `ca.p12` se guarda aparte.

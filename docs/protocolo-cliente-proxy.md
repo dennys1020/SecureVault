@@ -188,6 +188,6 @@ Implementado el domingo 6 de diciembre para no duplicar código entre Core, Cons
   - `SaludoProxy` y `ValidadorCertificadoProxy`: saludo `CERT1` y los 4 pasos de la sección 3.
   - `TransporteTramas`: leer y escribir una trama por línea con tope de tamaño.
   - Internas: `ControlRepeticion` (ventana de tiempo y nonces, compartida por los dos tramos), `CuerpoCifrado`, `FormatoTrama` y `FormatoTramaCliente`.
-- **Certificados:** `SecureVault-Consola/scripts/generar-certificados.ps1` ejecuta los comandos de la sección 2 y deja los archivos fuera del repo.
+- **Certificados:** se generan a mano con los comandos `keytool` de la sección 2, en una carpeta fuera del repo.
 
 Core, Consola y Cliente compilan incluyendo las fuentes de `SecureVault-Comun/src`.
