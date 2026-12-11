@@ -4,10 +4,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Lista blanca de acciones del sistema (Default Deny). Es la única definición: el proxy rechaza cualquier otra
- * antes de reenviarla y el servidor la usa para asignar permisos por rol.
- */
 public enum AccionPermitida {
     LOGIN,
     LOGOUT,
@@ -31,7 +27,6 @@ public enum AccionPermitida {
         POR_NOMBRE = Collections.unmodifiableMap(porNombre);
     }
 
-    /** Lanza ExcepcionValidacion si el nombre no es exactamente una de las acciones permitidas. */
     public static AccionPermitida desdeNombre(String nombre) {
         AccionPermitida accion = POR_NOMBRE.get(nombre);
         if (accion == null) {

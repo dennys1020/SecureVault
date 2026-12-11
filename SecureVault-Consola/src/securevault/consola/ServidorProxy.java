@@ -9,10 +9,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Acepta conexiones de clientes y las atiende con un pool de hilos de tamaño fijo. Antes de asignar un hilo aplica
- * el rate limiting y el máximo de conexiones por IP; si no pasa, cierra el socket sin leer nada.
- */
 final class ServidorProxy {
 
     private static final int HILOS = 16;

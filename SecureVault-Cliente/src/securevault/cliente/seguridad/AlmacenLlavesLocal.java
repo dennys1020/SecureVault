@@ -1,22 +1,19 @@
 package securevault.cliente.seguridad;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.KeyStore;
 import java.security.PrivateKey;
-import java.security.Signature;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
-public final class AlmacenLlavesLocal {
-    private static final String TIPO_KEYSTORE = "PKCS12";
-    private static final String ALGORITMO_FIRMA = "SHA256withRSA";
+import securevault.comun.AlmacenPkcs12;
+import securevault.comun.FirmaRsa;
 
+public final class AlmacenLlavesLocal {
     private AlmacenLlavesLocal() {
     }
 
@@ -32,7 +29,7 @@ public final class AlmacenLlavesLocal {
         }
 
         try {
-            KeyStore almacen = cargar(rutaKeystore, contrasena);
+            KeyStore almacen = AlmacenPkcs12.cargar(rutaKeystore, contrasena);
             Key llave = almacen.getKey(alias, contrasena);
             if (!(llave instanceof PrivateKey)) {
                 throw new GeneralSecurityException("El alias no contiene una llave privada.");
@@ -43,10 +40,7 @@ public final class AlmacenLlavesLocal {
                 throw new GeneralSecurityException("El alias no tiene certificado RSA asociado.");
             }
 
-            Signature firmador = Signature.getInstance(ALGORITMO_FIRMA);
-            firmador.initSign((PrivateKey) llave);
-            firmador.update(ordenCanonica);
-            return firmador.sign();
+            return FirmaRsa.firmar((PrivateKey) llave, ordenCanonica);
         } finally {
             Arrays.fill(contrasena, '\0');
         }
@@ -63,7 +57,7 @@ public final class AlmacenLlavesLocal {
             throw new IllegalArgumentException("Faltan datos para leer el certificado.");
         }
         try {
-            KeyStore almacen = cargar(rutaKeystore, contrasena);
+            KeyStore almacen = AlmacenPkcs12.cargar(rutaKeystore, contrasena);
             Certificate certificado = almacen.getCertificate(alias);
             Key llave = almacen.getKey(alias, contrasena);
             if (!(llave instanceof PrivateKey)
@@ -78,14 +72,5 @@ public final class AlmacenLlavesLocal {
         } finally {
             Arrays.fill(contrasena, '\0');
         }
-    }
-
-    private static KeyStore cargar(Path rutaKeystore, char[] contrasena)
-            throws IOException, GeneralSecurityException {
-        KeyStore almacen = KeyStore.getInstance(TIPO_KEYSTORE);
-        try (InputStream entrada = Files.newInputStream(rutaKeystore)) {
-            almacen.load(entrada, contrasena);
-        }
-        return almacen;
     }
 }

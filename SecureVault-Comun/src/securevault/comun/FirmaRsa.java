@@ -1,19 +1,28 @@
-package securevault.core.seguridad;
+package securevault.comun;
 
 import java.security.GeneralSecurityException;
+import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
 
-/** Verificación de firmas digitales SHA256withRSA (no repudio). */
-public final class VerificadorFirmas {
+public final class FirmaRsa {
 
     public static final String ALGORITMO = "SHA256withRSA";
 
-    private VerificadorFirmas() {
+    private FirmaRsa() {
     }
 
-    public static boolean verificar(PublicKey llave, byte[] datos, byte[] firma) {
+    public static byte[] firmar(PrivateKey llave, byte[] datos)
+            throws GeneralSecurityException {
+        Signature firma = Signature.getInstance(ALGORITMO);
+        firma.initSign(llave);
+        firma.update(datos);
+        return firma.sign();
+    }
+
+    public static boolean verificar(PublicKey llave, byte[] datos,
+                                     byte[] firma) {
         try {
             Signature verificador = Signature.getInstance(ALGORITMO);
             verificador.initVerify(llave);

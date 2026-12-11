@@ -3,10 +3,6 @@ package securevault.consola;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Rate limiting por IP con token bucket: cada IP tiene una cubeta que se recarga a "peticionesPorSegundo" fichas por
- * segundo hasta una ráfaga máxima. Cada conexión nueva y cada trama consumen una ficha; sin fichas, se rechaza.
- */
 final class LimitadorPeticiones {
 
     private static final double MILISEGUNDOS_POR_SEGUNDO = 1000.0;

@@ -31,13 +31,13 @@ import javafx.stage.Stage;
 import securevault.cliente.app.NavegadorCliente;
 import securevault.cliente.componente.CampoSecreto;
 import securevault.cliente.componente.TecladoVirtual;
-import securevault.cliente.modelo.RolCliente;
-import securevault.cliente.red.OperacionesCliente;
 import securevault.cliente.red.OperacionesCliente.Fila;
 import securevault.cliente.red.OperacionesCliente.OrdenRevisada;
+import securevault.cliente.red.OperacionesCliente;
 import securevault.cliente.red.SesionCliente;
 import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
+import securevault.comun.Rol;
 
 public final class PanelRolController {
     @FXML
@@ -180,7 +180,7 @@ public final class PanelRolController {
 
     @FXML
     private void listarOrdenes() {
-        boolean pendientes = sesion.getRol() == RolCliente.AUTORIZADOR;
+        boolean pendientes = sesion.getRol() == Rol.AUTORIZADOR;
         limpiarFilas();
         ejecutar(() -> operaciones.listarOrdenes(pendientes),
                 this::mostrarFilas);

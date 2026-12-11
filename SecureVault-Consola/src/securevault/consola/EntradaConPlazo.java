@@ -5,11 +5,6 @@ import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 
-/**
- * Entrada del socket del cliente con dos tiempos máximos (protección contra Slowloris):
- * entre tramas el cliente puede estar inactivo hasta INACTIVIDAD_MS, pero una vez que llega el primer byte de una
- * trama tiene TIEMPO_MAXIMO_TRAMA_MS para terminarla. Va debajo del BufferedInputStream.
- */
 final class EntradaConPlazo extends FilterInputStream {
 
     static final int INACTIVIDAD_MS = 60 * 1000;
@@ -44,7 +39,6 @@ final class EntradaConPlazo extends FilterInputStream {
         return leidos;
     }
 
-    /** Se llama al terminar cada trama: el cliente vuelve a tener el tiempo de inactividad completo. */
     void terminarTrama() throws IOException {
         plazoDeLaTrama = SIN_PLAZO;
         socket.setSoTimeout(INACTIVIDAD_MS);

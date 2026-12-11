@@ -14,11 +14,6 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 
-/**
- * Reenvía cada petición ya validada al servidor central configurado (único destino posible) por el canal
- * PSK + HMAC-SHA256 y devuelve su respuesta. Con timeouts de conexión y de respuesta, y un circuit breaker: si el
- * servidor no responde, el cliente recibe un error genérico sin el detalle.
- */
 final class ReenviadorServidor {
 
     static final String SERVICIO_NO_DISPONIBLE = "Servicio no disponible temporalmente";

@@ -1,6 +1,5 @@
 package securevault.core.datos;
 
-/** Resultado de recorrer la cadena SHA-256 de la bitácora. */
 public final class ResultadoAuditoria {
 
     private final boolean integra;
@@ -25,7 +24,7 @@ public final class ResultadoAuditoria {
 
     public boolean integra() { return integra; }
     public long registrosRevisados() { return registrosRevisados; }
-    /** Id del primer registro donde se rompe la cadena (0 si está íntegra). */
+
     public long idRuptura() { return idRuptura; }
     public String motivo() { return motivo; }
 }

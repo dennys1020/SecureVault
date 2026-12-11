@@ -12,10 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * Mensaje de aplicación: campos clave=Base64(valor) separados por '&'.
- * Los valores se guardan como byte[] para poder borrar los secretos (contraseña, PIN) sin pasar por String.
- */
 public final class Mensaje {
 
     public static final String CAMPO_ACCION = "accion";
@@ -47,7 +43,6 @@ public final class Mensaje {
         return new Mensaje().poner(CAMPO_ESTADO, ESTADO_ERROR).poner(CAMPO_MENSAJE, mensajePublico);
     }
 
-    /** Lanza ExcepcionValidacion si algún campo no tiene la forma clave=Base64 o hay claves repetidas. */
     public static Mensaje decodificar(byte[] datos) {
         Mensaje mensaje = new Mensaje();
         int inicioDelCampo = INICIO;
@@ -110,7 +105,6 @@ public final class Mensaje {
         return requerido(clave).clone();
     }
 
-    /** Devuelve el valor como char[] sin crear un String. Quien lo recibe debe borrarlo con Arrays.fill. */
     public char[] secreto(String clave) {
         try {
             CharBuffer leido = StandardCharsets.UTF_8.newDecoder()
@@ -125,7 +119,6 @@ public final class Mensaje {
         }
     }
 
-    /** Sobrescribe con ceros todos los valores (incluye contraseñas y PIN). */
     public void limpiar() {
         for (byte[] valor : campos.values()) {
             Arrays.fill(valor, CERO);
@@ -133,7 +126,6 @@ public final class Mensaje {
         campos.clear();
     }
 
-    /** Agrega un campo "clave=Base64(valor)" y borra las copias intermedias, que pueden contener secretos. */
     private void agregarCampoCodificado(byte[] campo) {
         try {
             int posicionSeparador = posicionDe(campo, INICIO, SEPARADOR_CLAVE_VALOR);
@@ -182,7 +174,6 @@ public final class Mensaje {
         }
     }
 
-    /** Primera posición de "buscado" a partir de "desde"; si no aparece, devuelve datos.length. */
     private static int posicionDe(byte[] datos, int desde, byte buscado) {
         int posicion = desde;
         while (posicion < datos.length && datos[posicion] != buscado) {

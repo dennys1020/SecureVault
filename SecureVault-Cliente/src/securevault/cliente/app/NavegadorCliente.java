@@ -1,6 +1,7 @@
 package securevault.cliente.app;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -8,8 +9,8 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import securevault.cliente.controlador.PanelRolController;
-import securevault.cliente.modelo.RolCliente;
 import securevault.cliente.red.SesionCliente;
+import securevault.comun.Rol;
 
 public final class NavegadorCliente {
     private NavegadorCliente() {
@@ -17,16 +18,17 @@ public final class NavegadorCliente {
 
     public static void mostrarRol(Stage escenario, SesionCliente sesion)
             throws IOException {
-        RolCliente rol = sesion.getRol();
+        Rol rol = sesion.getRol();
+        String nombre = rol.name().toLowerCase(Locale.ROOT);
         FXMLLoader cargador = new FXMLLoader(
-                RecursosVista.buscar(rol.getArchivoVista()));
+                RecursosVista.buscar("vista-" + nombre + ".fxml"));
         Parent raiz = cargador.load();
         PanelRolController controlador = cargador.getController();
         controlador.iniciar(sesion);
         Scene escena = new Scene(raiz, escenario.getWidth(),
                 escenario.getHeight());
         RecursosVista.aplicarEstilos(escena);
-        escenario.setTitle("SecureVault | " + rol.getNombreVisible());
+        escenario.setTitle("SecureVault | " + rol.name().charAt(0) + nombre.substring(1));
         escenario.setScene(escena);
         escenario.setOnHidden(evento -> controlador.liberarSesion());
         escenario.show();

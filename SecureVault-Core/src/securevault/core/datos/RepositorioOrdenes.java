@@ -1,7 +1,7 @@
 package securevault.core.datos;
 
-import securevault.core.dominio.Decision;
-import securevault.core.dominio.Monto;
+import securevault.comun.Decision;
+import securevault.comun.Monto;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,7 +11,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Consultas a la tabla ordenes. */
 public final class RepositorioOrdenes {
 
     private static final String COLUMNAS = "SELECT o.id, o.id_solicitante, s.nombre_usuario AS solicitante, "
@@ -81,10 +80,6 @@ public final class RepositorioOrdenes {
         }
     }
 
-    /**
-     * Registra la decisión solo si la orden sigue PENDIENTE y quien decide no es quien la creó
-     * (segregación de funciones también en la propia sentencia SQL). Devuelve las filas afectadas.
-     */
     public int registrarDecision(long idOrden, long idAutorizador, Decision decision, long marcaTiempo,
                                  String firmaBase64) throws SQLException {
         try (Connection conexion = bd.abrir();

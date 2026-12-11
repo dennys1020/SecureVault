@@ -10,7 +10,6 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** Primitivas criptográficas compartidas: HMAC-SHA256, SHA-256, AES/GCM y Base64. */
 public final class Cripto {
 
     private static final SecureRandom ALEATORIO = new SecureRandom();
@@ -49,7 +48,6 @@ public final class Cripto {
         }
     }
 
-    /** Deriva una llave distinta por propósito a partir de un mismo secreto (PSK). */
     public static byte[] derivarLlave(byte[] secreto, String proposito) {
         return hmacSha256(secreto, utf8(proposito));
     }
@@ -80,7 +78,6 @@ public final class Cripto {
         return new String(salida);
     }
 
-    /** Comparación en tiempo constante, para que el tiempo de respuesta no revele cuántos bytes coinciden. */
     public static boolean iguales(byte[] primero, byte[] segundo) {
         return primero != null && segundo != null && MessageDigest.isEqual(primero, segundo);
     }
@@ -91,7 +88,6 @@ public final class Cripto {
         return salida;
     }
 
-    /** AES/GCM: devuelve IV aleatorio (12 bytes) seguido del texto cifrado con su etiqueta. */
     public static byte[] cifrarAesGcm(byte[] llave, byte[] claro, byte[] datosAsociados) {
         byte[] iv = aleatorio(BYTES_IV);
         try {
@@ -103,7 +99,6 @@ public final class Cripto {
         }
     }
 
-    /** Lanza ExcepcionSeguridad si el texto es demasiado corto o si la etiqueta GCM no coincide (dato alterado). */
     public static byte[] descifrarAesGcm(byte[] llave, byte[] ivYCifrado, byte[] datosAsociados) {
         if (ivYCifrado == null || ivYCifrado.length < BYTES_IV + BYTES_ETIQUETA) {
             throw new ExcepcionSeguridad(MENSAJE_ILEGIBLE, TEXTO_CIFRADO_CORTO);

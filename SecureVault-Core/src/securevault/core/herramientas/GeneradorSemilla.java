@@ -3,10 +3,6 @@ package securevault.core.herramientas;
 import securevault.core.datos.BitacoraSeguridad;
 import securevault.core.seguridad.HashSecreto;
 
-/**
- * Imprime los INSERT de usuarios (con hash PBKDF2 de contraseña y PIN) y el registro génesis de la bitácora.
- * Uso: java -cp out securevault.core.herramientas.GeneradorSemilla > semilla.sql
- */
 public final class GeneradorSemilla {
 
     private static final String[][] USUARIOS = {

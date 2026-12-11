@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/** Abre conexiones JDBC con el usuario de menor privilegio (sv_core). */
 public final class ConexionBD {
 
     private final String url;

@@ -1,13 +1,11 @@
-package securevault.core.dominio;
-
-import securevault.comun.ExcepcionValidacion;
+package securevault.comun;
 
 import java.util.regex.Pattern;
 
-/** Primitiva de dominio: nombre de usuario en minúsculas, 4 a 30 caracteres. */
 public final class NombreUsuario {
 
-    private static final Pattern FORMATO = Pattern.compile("^[a-z][a-z0-9_]{3,29}$");
+    private static final Pattern FORMATO =
+            Pattern.compile("^[a-z][a-z0-9_]{3,29}$");
 
     private final String valor;
 
@@ -24,7 +22,8 @@ public final class NombreUsuario {
 
     @Override
     public boolean equals(Object otro) {
-        return otro instanceof NombreUsuario && valor.equals(((NombreUsuario) otro).valor);
+        return otro instanceof NombreUsuario
+                && valor.equals(((NombreUsuario) otro).valor);
     }
 
     @Override

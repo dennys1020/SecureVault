@@ -1,10 +1,5 @@
 package securevault.consola;
 
-/**
- * Circuit breaker hacia el servidor central: tras FALLOS_PARA_ABRIR fallos seguidos se abre y durante
- * TIEMPO_ABIERTO_MS el proxy responde de inmediato "servicio no disponible" sin intentar conectarse. Después deja
- * pasar una sola petición de prueba (semiabierto): si funciona se cierra; si falla vuelve a abrirse.
- */
 final class InterruptorCircuito {
 
     private static final int FALLOS_PARA_ABRIR = 5;
@@ -18,7 +13,6 @@ final class InterruptorCircuito {
     private long abiertoHasta;
     private boolean pruebaEnCurso;
 
-    /** Devuelve true si la petición puede intentar llegar al servidor. */
     synchronized boolean permitePaso(long ahora) {
         boolean cerrado = fallosSeguidos < FALLOS_PARA_ABRIR;
         boolean tocaPrueba = !cerrado && ahora >= abiertoHasta && !pruebaEnCurso;

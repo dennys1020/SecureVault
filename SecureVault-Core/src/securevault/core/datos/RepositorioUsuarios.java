@@ -1,7 +1,7 @@
 package securevault.core.datos;
 
-import securevault.core.dominio.NombreUsuario;
-import securevault.core.dominio.Rol;
+import securevault.comun.NombreUsuario;
+import securevault.comun.Rol;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -9,7 +9,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 
-/** Consultas a usuarios y roles. Todas con PreparedStatement (sin concatenar SQL). */
 public final class RepositorioUsuarios {
 
     private static final String SELECCION = "SELECT u.id, u.nombre_usuario, r.nombre AS rol, u.hash_contrasena, "
@@ -38,7 +37,6 @@ public final class RepositorioUsuarios {
         }
     }
 
-    /** Suma un intento fallido y bloquea la cuenta al llegar al máximo. bloqueado_hasta va primero porque MySQL evalúa el SET de izquierda a derecha. */
     public void registrarIntentoFallido(long id, int maximoIntentos, Timestamp bloquearHasta) throws SQLException {
         try (Connection conexion = bd.abrir();
              PreparedStatement sentencia = conexion.prepareStatement(
@@ -60,7 +58,6 @@ public final class RepositorioUsuarios {
         }
     }
 
-    /** Registra la llave pública solo si el usuario aún no tiene una. Devuelve false si ya existía. */
     public boolean guardarLlaveSiNoExiste(long id, String llaveBase64) throws SQLException {
         try (Connection conexion = bd.abrir();
              PreparedStatement sentencia = conexion.prepareStatement(

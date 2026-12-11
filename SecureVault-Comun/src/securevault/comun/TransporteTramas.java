@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/** Lectura y escritura de tramas por socket: una línea ASCII por trama, con tope de tamaño para mitigar DoS. */
 public final class TransporteTramas {
 
     private static final int FIN_DE_FLUJO = -1;
@@ -18,11 +17,6 @@ public final class TransporteTramas {
     private TransporteTramas() {
     }
 
-    /**
-     * Lee una trama completa sin el fin de línea.
-     * Lanza EOFException si la conexión se cerró sin datos y ExcepcionSeguridad si la trama excede
-     * tamanoMaximo bytes.
-     */
     public static byte[] leer(InputStream entrada, int tamanoMaximo) throws IOException {
         ByteArrayOutputStream trama = new ByteArrayOutputStream();
         int leido = entrada.read();
@@ -36,7 +30,6 @@ public final class TransporteTramas {
         return trama.toByteArray();
     }
 
-    /** Escribe la trama seguida del fin de línea y la envía de inmediato. */
     public static void escribir(OutputStream salida, byte[] trama) throws IOException {
         salida.write(trama);
         salida.write(FIN_DE_LINEA);

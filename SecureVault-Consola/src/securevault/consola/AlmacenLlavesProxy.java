@@ -1,24 +1,19 @@
 package securevault.consola;
 
+import securevault.comun.AlmacenPkcs12;
 import securevault.comun.VariablesEntorno;
 
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
-/**
- * Llave privada y certificado del proxy, leídos de proxy.p12 (lo genera scripts/generar-certificados.ps1).
- * La contraseña sale de SV_PROXY_KEYSTORE_CONTRASENA, se usa como char[] y se borra al terminar de leer.
- */
 public final class AlmacenLlavesProxy {
 
     private static final String VARIABLE_CONTRASENA = "SV_PROXY_KEYSTORE_CONTRASENA";
-    private static final String TIPO_ALMACEN = "PKCS12";
     private static final String ALIAS_PROXY = "sv-proxy";
     private static final char CARACTER_NULO = '\0';
     private static final String NO_SE_PUDO_LEER =
@@ -35,9 +30,9 @@ public final class AlmacenLlavesProxy {
 
     public static AlmacenLlavesProxy cargar(String rutaKeystore) {
         char[] contrasena = VariablesEntorno.requerida(VARIABLE_CONTRASENA).toCharArray();
-        try (InputStream entrada = new FileInputStream(rutaKeystore)) {
-            KeyStore almacen = KeyStore.getInstance(TIPO_ALMACEN);
-            almacen.load(entrada, contrasena);
+        try {
+            KeyStore almacen = AlmacenPkcs12.cargar(
+                    Paths.get(rutaKeystore), contrasena);
             return new AlmacenLlavesProxy(leerLlavePrivada(almacen, contrasena),
                     (X509Certificate) almacen.getCertificate(ALIAS_PROXY));
         } catch (IOException | GeneralSecurityException e) {

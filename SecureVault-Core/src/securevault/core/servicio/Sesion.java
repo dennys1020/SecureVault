@@ -1,9 +1,8 @@
 package securevault.core.servicio;
 
-import securevault.core.dominio.NombreUsuario;
-import securevault.core.dominio.Rol;
+import securevault.comun.NombreUsuario;
+import securevault.comun.Rol;
 
-/** Usuario ya autenticado por un token válido, no revocado y vigente en la BD. */
 public final class Sesion {
 
     private final long idUsuario;

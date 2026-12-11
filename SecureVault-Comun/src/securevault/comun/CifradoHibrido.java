@@ -9,11 +9,6 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.spec.MGF1ParameterSpec;
 
-/**
- * Parte asimétrica del cifrado híbrido: la llave de sesión AES-256 (nueva en cada petición) viaja envuelta con
- * RSA-OAEP usando la llave pública del certificado del proxy; solo la llave privada del proxy puede abrirla.
- * Los parámetros OAEP se fijan explícitamente (SHA-256 también en MGF1) para que cliente y proxy coincidan.
- */
 public final class CifradoHibrido {
 
     public static final int BYTES_LLAVE_SESION = 32;
@@ -42,7 +37,6 @@ public final class CifradoHibrido {
         }
     }
 
-    /** Lanza ExcepcionSeguridad si la llave envuelta no se puede abrir con la llave privada o no mide 32 bytes. */
     public static byte[] desenvolverLlave(PrivateKey llavePrivadaProxy, byte[] llaveEnvuelta) {
         byte[] llaveSesion;
         try {

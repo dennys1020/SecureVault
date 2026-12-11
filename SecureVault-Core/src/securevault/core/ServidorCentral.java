@@ -25,7 +25,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** SecureVault-Core: servidor central (consola Java 8 + Sockets + JDBC). */
 public final class ServidorCentral {
 
     private static final int HILOS = 16;
@@ -46,7 +45,7 @@ public final class ServidorCentral {
         ServicioOrdenes ordenes = new ServicioOrdenes(new RepositorioOrdenes(bd), usuarios,
                 new CifradoEnReposo(configuracion.llaveBd()), autenticacion, bitacora);
         Despachador despachador = new Despachador(autenticacion, ordenes, new ServicioAuditoria(bitacora), bitacora);
-        CanalSeguroProxy canal = new CanalSeguroProxy(configuracion.accessKeyId(), configuracion.psk());
+        CanalSeguroProxy canal = CanalSeguroProxy.desdeEntorno();
 
         ResultadoAuditoria auditoria = bitacora.verificarCadena();
         System.out.println(auditoria.integra()
@@ -83,7 +82,7 @@ public final class ServidorCentral {
         try {
             socket.close();
         } catch (IOException e) {
-            // ya estaba cerrado
+
         }
     }
 }

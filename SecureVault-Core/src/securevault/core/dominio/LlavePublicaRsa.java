@@ -9,7 +9,6 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
-/** Primitiva de dominio: llave pública RSA de al menos 2048 bits, en X.509 codificado en Base64. */
 public final class LlavePublicaRsa {
 
     private static final int BITS_MINIMOS = 2048;

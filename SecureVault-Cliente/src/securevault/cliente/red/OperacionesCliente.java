@@ -2,12 +2,10 @@ package securevault.cliente.red;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
-import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,13 +13,21 @@ import java.util.List;
 
 import securevault.cliente.seguridad.AlmacenLlavesLocal;
 import securevault.comun.AccionPermitida;
+import securevault.comun.Beneficiario;
 import securevault.comun.Cripto;
+import securevault.comun.DatosFirmados;
+import securevault.comun.Decision;
+import securevault.comun.Descripcion;
+import securevault.comun.DocumentoRespaldo;
 import securevault.comun.ExcepcionValidacion;
+import securevault.comun.FirmaRsa;
+import securevault.comun.IdOrden;
+import securevault.comun.MarcaTiempo;
 import securevault.comun.Mensaje;
+import securevault.comun.Monto;
+import securevault.comun.NombreUsuario;
 
 public final class OperacionesCliente {
-    private static final int MAXIMO_DOCUMENTO = 512 * 1024;
-    private static final BigDecimal MONTO_MAXIMO = new BigDecimal("10000000");
     private final SesionCliente sesion;
 
     public OperacionesCliente(SesionCliente sesion) {
@@ -43,22 +49,19 @@ public final class OperacionesCliente {
             throws IOException, GeneralSecurityException {
         byte[] documento = null;
         try {
-            String canonico = normalizarMonto(monto);
-            if (!beneficiario.matches("[\\p{L}\\p{N} .,'&-]{3,120}")) {
-                throw new ExcepcionValidacion("Beneficiario inválido.");
-            }
-            if (!descripcion.matches("[^|\\p{Cntrl}]{5,500}")) {
-                throw new ExcepcionValidacion("Descripción inválida.");
-            }
+            Monto importe = new Monto(monto);
+            Beneficiario titular = new Beneficiario(beneficiario);
+            Descripcion concepto = new Descripcion(descripcion);
             documento = leerDocumento(respaldo);
             long marca = System.currentTimeMillis();
-            byte[] datos = datosOrden(sesion.getUsuario(), canonico,
-                    beneficiario, descripcion, Cripto.sha256Hex(documento),
-                    Long.toString(marca));
+            byte[] datos = DatosFirmados.deOrden(
+                    new NombreUsuario(sesion.getUsuario()), importe, titular,
+                    concepto, Cripto.sha256Hex(documento),
+                    MarcaTiempo.almacenada(marca));
             byte[] firma = AlmacenLlavesLocal.firmarOrden(
                     almacen, clave, alias, datos);
             Mensaje respuesta = sesion.solicitar(AccionPermitida.CREAR_ORDEN,
-                    new Mensaje().poner("monto", canonico)
+                    new Mensaje().poner("monto", importe.canonico())
                             .poner("beneficiario", beneficiario)
                             .poner("descripcion", descripcion)
                             .ponerBytes("documento", documento)
@@ -141,14 +144,14 @@ public final class OperacionesCliente {
             if (!orden.puedeDecidir()) {
                 throw new ExcepcionValidacion("La orden no admite una decisión.");
             }
-            String decision = aprobar ? "APROBADA" : "RECHAZADA";
+            Decision decision = aprobar ? Decision.APROBADA : Decision.RECHAZADA;
             long marca = System.currentTimeMillis();
-            byte[] datos = Cripto.utf8(String.join("|", "SV-DECISION", "v1",
-                    orden.id, decision, sesion.getUsuario(), orden.huellaFirma,
-                    Long.toString(marca)));
+            byte[] datos = DatosFirmados.deDecision(new IdOrden(orden.id),
+                    decision, new NombreUsuario(sesion.getUsuario()),
+                    orden.huellaFirma, MarcaTiempo.almacenada(marca));
             byte[] firma = AlmacenLlavesLocal.firmarOrden(
                     almacen, clave, alias, datos);
-            peticion.poner("idOrden", orden.id).poner("decision", decision)
+            peticion.poner("idOrden", orden.id).poner("decision", decision.name())
                     .poner("marcaTiempo", marca).poner("firma", Cripto.b64(firma));
             AccesoProxy.ponerSecreto(peticion, "pin", pin);
             Mensaje respuesta = sesion.solicitar(
@@ -206,19 +209,8 @@ public final class OperacionesCliente {
         }
     }
 
-    private static String normalizarMonto(String monto) {
-        if (!monto.matches("[0-9]{1,8}(\\.[0-9]{1,2})?")) {
-            throw new ExcepcionValidacion("Escribe un monto con hasta 2 decimales.");
-        }
-        BigDecimal valor = new BigDecimal(monto);
-        if (valor.signum() <= 0 || valor.compareTo(MONTO_MAXIMO) > 0) {
-            throw new ExcepcionValidacion("El monto debe ser mayor a 0 y hasta 10,000,000.");
-        }
-        return valor.setScale(2).toPlainString();
-    }
-
     private static byte[] leerDocumento(Path ruta) throws IOException {
-        byte[] datos = new byte[MAXIMO_DOCUMENTO + 1];
+        byte[] datos = new byte[DocumentoRespaldo.TAMANO_MAXIMO + 1];
         int total = 0;
         try (InputStream archivo = Files.newInputStream(ruta)) {
             while (total < datos.length) {
@@ -228,7 +220,7 @@ public final class OperacionesCliente {
                 }
                 total += leidos;
             }
-            if (total == 0 || total > MAXIMO_DOCUMENTO) {
+            if (total == 0 || total > DocumentoRespaldo.TAMANO_MAXIMO) {
                 throw new ExcepcionValidacion(
                         "El respaldo debe medir entre 1 byte y 512 KB.");
             }
@@ -248,25 +240,20 @@ public final class OperacionesCliente {
             }
             byte[] llave = Cripto.desdeB64(
                     orden.texto("llavePublicaSolicitante"));
-            Signature verificador = Signature.getInstance("SHA256withRSA");
             KeyFactory fabrica = KeyFactory.getInstance("RSA");
-            verificador.initVerify(
-                    fabrica.generatePublic(new X509EncodedKeySpec(llave)));
-            verificador.update(datosOrden(orden.texto("solicitante"),
-                    normalizarMonto(orden.texto("monto")),
-                    orden.texto("beneficiario"), orden.texto("descripcion"),
-                    hash, orden.texto("marcaTiempo")));
-            return verificador.verify(firma);
+            byte[] datos = DatosFirmados.deOrden(
+                    new NombreUsuario(orden.texto("solicitante")),
+                    new Monto(orden.texto("monto")),
+                    new Beneficiario(orden.texto("beneficiario")),
+                    new Descripcion(orden.texto("descripcion")), hash,
+                    MarcaTiempo.almacenada(
+                            Long.parseLong(orden.texto("marcaTiempo"))));
+            return FirmaRsa.verificar(
+                    fabrica.generatePublic(new X509EncodedKeySpec(llave)),
+                    datos, firma);
         } finally {
             Arrays.fill(documento, (byte) 0);
         }
-    }
-
-    private static byte[] datosOrden(String usuario, String monto,
-                                     String beneficiario, String descripcion,
-                                     String hash, String marca) {
-        return Cripto.utf8(String.join("|", "SV-ORDEN", "v1", usuario, monto,
-                beneficiario, descripcion, hash, marca));
     }
 
     private static String campos(Mensaje mensaje, String prefijo,

@@ -13,16 +13,6 @@ import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Genera la evidencia de los controles del proxy contra denegación de servicio. Usa las mismas variables que
- * ClienteDePruebaProxy (SV_CA_CERTIFICADO y, opcionales, SV_PROXY_DIRECCION y SV_PROXY_PUERTO).
- *
- *   peticiones  30 peticiones seguidas por una conexión: el rate limiting corta la conexión tras la ráfaga
- *   conexiones  20 conexiones simultáneas desde la misma IP: solo se aceptan las permitidas
- *   lenta       una trama enviada byte por byte cada segundo (Slowloris): el proxy la corta a los 10 s
- *
- *   java -cp out securevault.consola.herramientas.PruebaDenegacionServicio peticiones
- */
 public final class PruebaDenegacionServicio {
 
     private static final String PRUEBA_PETICIONES = "peticiones";
@@ -111,7 +101,6 @@ public final class PruebaDenegacionServicio {
         System.out.printf(RESULTADO_LENTA, segundos, segundos, abierta ? CONEXION_SIGUIO_ABIERTA : CONEXION_CORTADA);
     }
 
-    /** Envía un LOGOUT con un token falso; devuelve false si el proxy ya cerró la conexión. */
     private static boolean enviarSinFallar(ClienteDePruebaProxy cliente) {
         boolean respondida = true;
         try {
@@ -145,7 +134,6 @@ public final class PruebaDenegacionServicio {
         return enviado;
     }
 
-    /** Espera un segundo: si el proxy cerró la conexión, read devuelve fin de flujo o falla. */
     private static boolean sigueAbierta(InputStream entrada) {
         boolean abierta;
         try {

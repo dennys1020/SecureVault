@@ -2,7 +2,6 @@ package securevault.core.datos;
 
 import securevault.comun.Cripto;
 
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,13 +12,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Bitácora encadenada con SHA-256:
- *   hash_actual = SHA-256(hash_anterior|fecha|id_usuario|usuario|accion|resultado|detalle|ip_origen)
- * El primer registro usa como hash_anterior 64 ceros. Modificar, borrar o insertar una fila
- * directamente en MySQL rompe la cadena y la auditoría lo detecta.
- * El usuario JDBC solo tiene SELECT e INSERT sobre esta tabla.
- */
 public final class BitacoraSeguridad {
 
     public static final String HASH_GENESIS = "0000000000000000000000000000000000000000000000000000000000000000";
@@ -31,7 +23,7 @@ public final class BitacoraSeguridad {
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
     private static final String COLUMNAS = "SELECT id, fecha, id_usuario, usuario, accion, resultado, detalle, "
             + "ip_origen, hash_anterior, hash_actual FROM bitacora_seguridad ";
-    /** Un solo servidor escribe la bitácora; el candado evita que dos hilos encadenen sobre el mismo hash. */
+
     private static final Object CANDADO = new Object();
 
     private final ConexionBD bd;
@@ -75,7 +67,6 @@ public final class BitacoraSeguridad {
         }
     }
 
-    /** Para rutas de error: si la bitácora falla, se avisa en consola sin tumbar la conexión. */
     public void registrarSinFallar(Long idUsuario, String usuario, String accion, String resultado, String detalle,
                                    String ip) {
         try {
@@ -106,7 +97,6 @@ public final class BitacoraSeguridad {
         return registros;
     }
 
-    /** Auditoría criptográfica: recalcula toda la cadena y reporta el primer registro roto. */
     public ResultadoAuditoria verificarCadena() throws SQLException {
         try (Connection conexion = bd.abrir();
              PreparedStatement consulta = conexion.prepareStatement(COLUMNAS + "ORDER BY id");
@@ -150,7 +140,6 @@ public final class BitacoraSeguridad {
                 fila.getString("hash_actual"));
     }
 
-    /** Quita '|' y caracteres de control (separadores de la cadena y de inyección en logs) y recorta. */
     static String limpiar(String valor, int maximo) {
         if (valor == null) {
             return "";

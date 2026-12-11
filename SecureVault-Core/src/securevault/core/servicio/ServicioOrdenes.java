@@ -10,26 +10,25 @@ import securevault.core.datos.OrdenAlmacenada;
 import securevault.core.datos.RepositorioOrdenes;
 import securevault.core.datos.RepositorioUsuarios;
 import securevault.core.datos.UsuarioRegistrado;
-import securevault.core.dominio.Beneficiario;
-import securevault.core.dominio.Decision;
-import securevault.core.dominio.Descripcion;
-import securevault.core.dominio.DocumentoRespaldo;
+import securevault.comun.Beneficiario;
+import securevault.comun.Decision;
+import securevault.comun.Descripcion;
+import securevault.comun.DocumentoRespaldo;
 import securevault.core.dominio.FirmaDigital;
-import securevault.core.dominio.IdOrden;
+import securevault.comun.IdOrden;
 import securevault.core.dominio.LlavePublicaRsa;
-import securevault.core.dominio.MarcaTiempo;
-import securevault.core.dominio.Monto;
-import securevault.core.dominio.NombreUsuario;
+import securevault.comun.MarcaTiempo;
+import securevault.comun.Monto;
+import securevault.comun.NombreUsuario;
 import securevault.core.dominio.SecretoDeUnSoloUso;
 import securevault.core.seguridad.CifradoEnReposo;
-import securevault.core.seguridad.DatosFirmados;
-import securevault.core.seguridad.VerificadorFirmas;
+import securevault.comun.DatosFirmados;
+import securevault.comun.FirmaRsa;
 
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 
-/** Órdenes: alta firmada por el Operador, consulta y decisión firmada (con MFA) por el Autorizador. */
 public final class ServicioOrdenes {
 
     private static final String COL_BENEFICIARIO = "beneficiario";
@@ -51,7 +50,6 @@ public final class ServicioOrdenes {
         this.bitacora = bitacora;
     }
 
-    /** CREAR_ORDEN: monto, beneficiario, descripcion, documento (bytes), marcaTiempo, firma. */
     public Mensaje crear(Sesion sesion, Mensaje peticion) throws SQLException {
         Monto monto = new Monto(peticion.texto("monto"));
         Beneficiario beneficiario = new Beneficiario(peticion.texto("beneficiario"));
@@ -63,7 +61,7 @@ public final class ServicioOrdenes {
         LlavePublicaRsa llave = llaveDe(sesion);
         byte[] datos = DatosFirmados.deOrden(sesion.usuario(), monto, beneficiario, descripcion,
                 documento.hashHex(), marca);
-        if (!VerificadorFirmas.verificar(llave.llave(), datos, firma.bytes())) {
+        if (!FirmaRsa.verificar(llave.llave(), datos, firma.bytes())) {
             throw new ExcepcionSeguridad("Firma digital inválida", "la firma SHA256withRSA de la orden no coincide");
         }
         long idOrden;
@@ -81,17 +79,14 @@ public final class ServicioOrdenes {
         return Mensaje.ok().poner("idOrden", idOrden);
     }
 
-    /** LISTAR_MIS_ORDENES (Operador). */
     public Mensaje listarMias(Sesion sesion) throws SQLException {
         return listar(ordenes.listarPorSolicitante(sesion.idUsuario()));
     }
 
-    /** LISTAR_PENDIENTES (Autorizador). */
     public Mensaje listarPendientes(Sesion sesion) throws SQLException {
         return listar(ordenes.listarPendientes());
     }
 
-    /** OBTENER_ORDEN: idOrden. Devuelve todo lo necesario para que el Autorizador verifique la firma en su cliente. */
     public Mensaje obtener(Sesion sesion, Mensaje peticion) throws SQLException {
         IdOrden id = new IdOrden(peticion.texto("idOrden"));
         OrdenAlmacenada orden = existente(id);
@@ -118,7 +113,6 @@ public final class ServicioOrdenes {
                 .poner("firmaValida", firmaValida ? "SI" : "NO");
     }
 
-    /** DECIDIR_ORDEN: idOrden, decision, pin, marcaTiempo, firma. */
     public Mensaje decidir(Sesion sesion, Mensaje peticion) throws SQLException {
         IdOrden id = new IdOrden(peticion.texto("idOrden"));
         Decision decision = Decision.desdeTexto(peticion.texto("decision"));
@@ -144,7 +138,7 @@ public final class ServicioOrdenes {
         }
         String huellaFirmaSolicitante = Cripto.sha256Hex(Cripto.desdeB64(orden.firmaSolicitante()));
         byte[] datos = DatosFirmados.deDecision(id, decision, sesion.usuario(), huellaFirmaSolicitante, marca);
-        if (!VerificadorFirmas.verificar(llaveDe(sesion).llave(), datos, firma.bytes())) {
+        if (!FirmaRsa.verificar(llaveDe(sesion).llave(), datos, firma.bytes())) {
             throw new ExcepcionSeguridad("Firma digital inválida", "la firma SHA256withRSA de la decisión no coincide");
         }
         if (ordenes.registrarDecision(id.valor(), sesion.idUsuario(), decision, marca.milisegundos(),
@@ -190,7 +184,6 @@ public final class ServicioOrdenes {
         return new LlavePublicaRsa(usuario.llavePublica());
     }
 
-    /** Recalcula la firma del Operador con los datos guardados: detecta cualquier cambio hecho en la BD. */
     private boolean firmaSolicitanteValida(OrdenAlmacenada orden, String beneficiario, String descripcion) {
         try {
             if (orden.llaveSolicitante() == null) {
@@ -199,7 +192,7 @@ public final class ServicioOrdenes {
             byte[] datos = DatosFirmados.deOrden(new NombreUsuario(orden.solicitante()),
                     Monto.desdeBaseDeDatos(orden.monto()), new Beneficiario(beneficiario), new Descripcion(descripcion),
                     orden.hashDocumento(), MarcaTiempo.almacenada(orden.marcaTiempo()));
-            return VerificadorFirmas.verificar(new LlavePublicaRsa(orden.llaveSolicitante()).llave(), datos,
+            return FirmaRsa.verificar(new LlavePublicaRsa(orden.llaveSolicitante()).llave(), datos,
                     Cripto.desdeB64(orden.firmaSolicitante()));
         } catch (ExcepcionValidacion | ExcepcionSeguridad | ArithmeticException e) {
             return false;

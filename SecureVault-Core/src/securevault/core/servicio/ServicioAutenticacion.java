@@ -8,7 +8,7 @@ import securevault.core.datos.RepositorioTokensRevocados;
 import securevault.core.datos.RepositorioUsuarios;
 import securevault.core.datos.UsuarioRegistrado;
 import securevault.core.dominio.LlavePublicaRsa;
-import securevault.core.dominio.NombreUsuario;
+import securevault.comun.NombreUsuario;
 import securevault.core.dominio.SecretoDeUnSoloUso;
 import securevault.core.seguridad.HashSecreto;
 import securevault.core.seguridad.ReclamosToken;
@@ -17,12 +17,11 @@ import securevault.core.seguridad.TokenAcceso;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 
-/** Login con contraseña + PIN (MFA), emisión y validación del token, revocación y registro de llave pública. */
 public final class ServicioAutenticacion {
 
     private static final int MAXIMO_INTENTOS = 5;
     private static final long BLOQUEO_MS = 15 * 60 * 1000L;
-    /** Se verifica contra este hash cuando el usuario no existe, para que el tiempo de respuesta no lo delate. */
+
     private static final String HASH_FICTICIO = HashSecreto.generar("usuario-inexistente".toCharArray());
 
     private final RepositorioUsuarios usuarios;
@@ -38,7 +37,6 @@ public final class ServicioAutenticacion {
         this.bitacora = bitacora;
     }
 
-    /** LOGIN: usuario, contrasena, pin. */
     public Mensaje iniciarSesion(Mensaje peticion, String ip) throws SQLException {
         NombreUsuario nombre = new NombreUsuario(peticion.texto("usuario"));
         try (SecretoDeUnSoloUso contrasena = SecretoDeUnSoloUso.contrasena(peticion.secreto("contrasena"));
@@ -71,7 +69,6 @@ public final class ServicioAutenticacion {
         }
     }
 
-    /** Verifica firma, expiración y revocación del token, y que el usuario siga activo con el mismo rol. */
     public Sesion validarToken(String token, String ip) throws SQLException {
         ReclamosToken reclamos = tokens.verificar(token, System.currentTimeMillis());
         if (revocados.estaRevocado(reclamos.jti())) {
@@ -85,7 +82,6 @@ public final class ServicioAutenticacion {
         return new Sesion(usuario.id(), usuario.nombre(), usuario.rol(), reclamos.jti(), reclamos.expira(), ip);
     }
 
-    /** Segundo factor que se pide de nuevo al autorizar o rechazar una orden. */
     public void verificarPin(Sesion sesion, SecretoDeUnSoloUso pin) throws SQLException {
         long ahora = System.currentTimeMillis();
         UsuarioRegistrado usuario = usuarios.buscarPorId(sesion.idUsuario());
@@ -99,7 +95,6 @@ public final class ServicioAutenticacion {
         }
     }
 
-    /** LOGOUT: el jti entra a tokens_revocados y ya no sirve aunque no haya expirado. */
     public Mensaje cerrarSesion(Sesion sesion) throws SQLException {
         revocados.revocar(sesion.jti(), sesion.idUsuario(), sesion.expira(), "LOGOUT");
         bitacora.registrar(sesion.idUsuario(), sesion.usuario().valor(), "LOGOUT", BitacoraSeguridad.EXITO,
@@ -107,7 +102,6 @@ public final class ServicioAutenticacion {
         return Mensaje.ok();
     }
 
-    /** REGISTRAR_LLAVE: llavePublica (X.509 Base64). Solo se acepta la primera vez. */
     public Mensaje registrarLlave(Sesion sesion, Mensaje peticion) throws SQLException {
         LlavePublicaRsa llave = new LlavePublicaRsa(peticion.texto("llavePublica"));
         if (!usuarios.guardarLlaveSiNoExiste(sesion.idUsuario(), llave.base64())) {

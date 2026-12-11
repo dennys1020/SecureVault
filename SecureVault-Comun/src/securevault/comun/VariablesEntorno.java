@@ -2,10 +2,6 @@ package securevault.comun;
 
 import java.util.Base64;
 
-/**
- * Lectura de la configuración desde variables de entorno: ningún secreto vive en el código ni en archivos del repo.
- * Cualquier valor faltante o inválido lanza IllegalStateException y el programa no arranca.
- */
 public final class VariablesEntorno {
 
     private static final String FALTA_LA_VARIABLE = "Falta la variable de entorno ";
@@ -41,7 +37,6 @@ public final class VariablesEntorno {
         }
     }
 
-    /** Llave en Base64 de al menos bytesMinimos bytes (por ejemplo, una PSK). */
     public static byte[] llaveConMinimo(String nombre, int bytesMinimos) {
         byte[] llave = decodificarLlave(nombre);
         if (llave.length < bytesMinimos) {
@@ -50,7 +45,6 @@ public final class VariablesEntorno {
         return llave;
     }
 
-    /** Llave en Base64 de exactamente "bytes" bytes (por ejemplo, una llave AES-256). */
     public static byte[] llaveExacta(String nombre, int bytes) {
         byte[] llave = decodificarLlave(nombre);
         if (llave.length != bytes) {

@@ -3,7 +3,6 @@ package securevault.consola;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Máximo de conexiones simultáneas por IP, para que un solo equipo no ocupe todos los hilos del proxy. */
 final class ControlConexiones {
 
     private static final int SIN_CONEXIONES = 0;
@@ -16,7 +15,6 @@ final class ControlConexiones {
         this.maximoPorIp = maximoPorIp;
     }
 
-    /** Registra la conexión si la IP no llegó al máximo; devuelve false si debe rechazarse. */
     synchronized boolean registrar(String ip) {
         int abiertas = abiertasPorIp.getOrDefault(ip, SIN_CONEXIONES);
         boolean aceptada = abiertas < maximoPorIp;

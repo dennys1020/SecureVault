@@ -10,6 +10,60 @@ Sistema de gestión y autorización de órdenes financieras críticas (proyecto 
 | `SecureVault-Core/` | Servidor central + script MySQL | C |
 | `docs/` | Casos de uso, secuencia, matriz de vulnerabilidades, pruebas | Todos |
 
+## Compilar y desplegar en tres computadoras
+
+Compila desde la raíz con Maven 3.9 y el **JDK 8 con JavaFX**:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk1.8.0_202'
+mvn clean package
+```
+
+Los tres proyectos tienen su propio `pom.xml`. Pueden compilarse por separado
+con `mvn -f RUTA_AL_PROYECTO/pom.xml clean package` desde el mismo repositorio.
+El POM raíz y `SecureVault-Comun/src` se comparten durante la compilación.
+En las máquinas de destino solo se requieren los archivos de ejecución.
+
+| Computadora | JAR generado | Archivos adicionales |
+|---|---|---|
+| Cliente | `SecureVault-Cliente/target/securevault-cliente-1.0-SNAPSHOT.jar` | Certificado público `ca.cer` y almacenes PKCS12 de los usuarios que firman |
+| Proxy | `SecureVault-Consola/target/securevault-proxy-1.0-SNAPSHOT.jar` | `proxy.p12` firmado por la CA de SecureVault |
+| Servidor central y MySQL | `SecureVault-Core/target/securevault-core-1.0-SNAPSHOT.jar` | `SecureVault-Core/sql/securevault.sql` para inicializar una base nueva de prueba |
+
+El JAR del servidor incluye MySQL Connector/J. Usa el JDK 8 con JavaFX en el
+cliente y Java 8 en los dos procesos de consola. Conserva `ca.p12` con el
+responsable de la CA, fuera de las máquinas de ejecución y del repositorio.
+
+### Red y orden de arranque
+
+1. **Servidor y MySQL.** Inicia MySQL local, aplica el SQL solo en una base de
+   prueba nueva o prescindible y configura `SV_BD_CONTRASENA`,
+   `SV_LLAVE_TOKEN`, `SV_LLAVE_BD`, `SV_ACCESS_KEY_ID` y `SV_PSK`.
+   Pon la IP LAN del servidor en `SV_HOST` y la IP LAN del proxy en
+   `SV_IP_PROXY`. MySQL puede permanecer en `127.0.0.1:3306`.
+2. **Proxy.** Configura `SV_PROXY_HOST` con su IP LAN y `SV_SERVIDOR_HOST`
+   con la IP LAN del servidor. Usa los mismos valores de `SV_ACCESS_KEY_ID`
+   y `SV_PSK` que el servidor, y define `SV_PROXY_KEYSTORE` y
+   `SV_PROXY_KEYSTORE_CONTRASENA`.
+3. **Cliente.** Pon la IP LAN del proxy en `SV_PROXY_HOST` y la ruta al
+   certificado público de la CA en `SV_CLIENTE_CA`.
+
+Ejecuta en cada máquina, desde la carpeta donde copiaste el JAR correspondiente:
+
+```powershell
+# Servidor central, una vez activo MySQL
+& "$env:JAVA_HOME\bin\java.exe" -jar .\securevault-core-1.0-SNAPSHOT.jar
+# Proxy, una vez activo el servidor
+& "$env:JAVA_HOME\bin\java.exe" -jar .\securevault-proxy-1.0-SNAPSHOT.jar
+# Cliente, una vez activo el proxy
+& "$env:JAVA_HOME\bin\java.exe" -jar .\securevault-cliente-1.0-SNAPSHOT.jar
+```
+
+En la LAN, permite TCP 8443 del cliente al proxy y TCP 9443 solo del proxy al
+servidor. Conserva los relojes sincronizados y guarda las llaves fuera de Git.
+Mantén `SV_LLAVE_BD` estable para poder leer los datos ya cifrados.
+
+
 ## SecureVault-Cliente
 
 Para probar el inicio de sesión, inicia el servidor central y el proxy. Consigue el

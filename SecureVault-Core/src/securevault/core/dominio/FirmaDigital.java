@@ -4,7 +4,6 @@ import securevault.comun.ExcepcionValidacion;
 
 import java.util.Base64;
 
-/** Primitiva de dominio: firma SHA256withRSA (llaves de 2048 a 4096 bits). */
 public final class FirmaDigital {
 
     private static final int BYTES_MINIMOS = 256;

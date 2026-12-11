@@ -1,8 +1,6 @@
-package securevault.core.dominio;
+package securevault.comun;
 
-import securevault.comun.ExcepcionValidacion;
 
-/** Resultado que el Autorizador firma sobre una orden pendiente. */
 public enum Decision {
     APROBADA,
     RECHAZADA;
@@ -13,6 +11,7 @@ public enum Decision {
                 return decision;
             }
         }
-        throw new ExcepcionValidacion("La decisión debe ser APROBADA o RECHAZADA");
+        throw new ExcepcionValidacion(
+                "La decisión debe ser APROBADA o RECHAZADA");
     }
 }

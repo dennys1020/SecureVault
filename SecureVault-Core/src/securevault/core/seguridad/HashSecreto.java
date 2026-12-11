@@ -7,10 +7,6 @@ import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
-/**
- * Hash de contraseñas y PIN con PBKDF2-HMAC-SHA256 y sal aleatoria.
- * Formato guardado: pbkdf2_sha256$iteraciones$salBase64$hashBase64
- */
 public final class HashSecreto {
 
     private static final String ALGORITMO = "PBKDF2WithHmacSHA256";

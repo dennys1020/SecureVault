@@ -2,10 +2,6 @@ package securevault.consola;
 
 import securevault.comun.ExcepcionSeguridad;
 
-/**
- * Controles de disponibilidad por IP (docs/protocolo-cliente-proxy.md, secciones 6 y 7): rate limiting de
- * conexiones y tramas, y máximo de conexiones simultáneas.
- */
 final class ControlAcceso {
 
     static final String SIN_MOTIVO = "";
@@ -22,7 +18,6 @@ final class ControlAcceso {
         this.conexiones = new ControlConexiones(conexionesPorIp);
     }
 
-    /** Al aceptar un socket: devuelve SIN_MOTIVO si se admite (y lo cuenta), o el motivo del rechazo. */
     String admitirConexion(String ip, long ahora) {
         String motivo = SIN_MOTIVO;
         if (!limitador.permitir(ip, ahora)) {
@@ -33,7 +28,6 @@ final class ControlAcceso {
         return motivo;
     }
 
-    /** Antes de procesar cada trama: lanza ExcepcionSeguridad si la IP superó su tasa. */
     void verificarPeticion(String ip, long ahora) {
         if (!limitador.permitir(ip, ahora)) {
             throw ExcepcionSeguridad.conexionRechazada(LIMITE_DE_PETICIONES);

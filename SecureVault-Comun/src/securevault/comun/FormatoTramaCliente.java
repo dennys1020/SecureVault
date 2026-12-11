@@ -1,14 +1,5 @@
 package securevault.comun;
 
-/**
- * Campos de las tramas del tramo cliente ↔ proxy:
- *
- *   petición:  CLI1|marcaTiempoMs|nonceB64|llaveEnvueltaB64|cuerpoB64
- *   respuesta: CLI1R|marcaTiempoMs|cuerpoB64
- *
- * El cuerpo de la petición usa como AAD los cuatro primeros campos; el de la respuesta usa
- * "CLI1R|marcaTiempoMs|nonce de la petición", así cada respuesta queda ligada a su petición.
- */
 final class FormatoTramaCliente {
 
     static final String VERSION_PETICION = "CLI1";

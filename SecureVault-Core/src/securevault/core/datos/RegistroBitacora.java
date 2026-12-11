@@ -1,6 +1,5 @@
 package securevault.core.datos;
 
-/** Una fila de bitacora_seguridad. */
 public final class RegistroBitacora {
 
     private final long id;

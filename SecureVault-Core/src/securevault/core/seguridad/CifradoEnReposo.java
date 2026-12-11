@@ -5,10 +5,6 @@ import securevault.comun.ExcepcionSeguridad;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * Cifra campos sensibles con AES-256/GCM antes de guardarlos en MySQL.
- * El nombre de la columna va como dato asociado (AAD): un valor copiado a otra columna no se descifra.
- */
 public final class CifradoEnReposo {
 
     private final byte[] llave;

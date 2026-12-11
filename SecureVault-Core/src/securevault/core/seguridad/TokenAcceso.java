@@ -4,8 +4,8 @@ import securevault.comun.Cripto;
 import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
 
-import securevault.core.dominio.NombreUsuario;
-import securevault.core.dominio.Rol;
+import securevault.comun.NombreUsuario;
+import securevault.comun.Rol;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -15,11 +15,6 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Token de acceso [Header].[Payload].[Signature], cada parte en Base64URL sin relleno.
- * Header fijo {"alg":"HS256","typ":"SVT"}; la firma es HMAC-SHA256 con una llave que solo conoce el servidor.
- * Payload: {"jti","sub","uid","rol","iat","exp"}, todos como texto.
- */
 public final class TokenAcceso {
 
     private static final String CABECERA = Cripto.b64Url(Cripto.utf8("{\"alg\":\"HS256\",\"typ\":\"SVT\"}"));

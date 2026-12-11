@@ -10,7 +10,6 @@ import securevault.core.datos.ResultadoAuditoria;
 import java.sql.SQLException;
 import java.util.List;
 
-/** Funciones del Oficial de Seguridad / Auditor. */
 public final class ServicioAuditoria {
 
     private static final int LIMITE_POR_DEFECTO = 100;
@@ -22,7 +21,6 @@ public final class ServicioAuditoria {
         this.bitacora = bitacora;
     }
 
-    /** LISTAR_BITACORA: limite opcional (1 a 500). */
     public Mensaje listar(Sesion sesion, Mensaje peticion) throws SQLException {
         int limite = leerLimite(peticion.textoOpcional("limite", Integer.toString(LIMITE_POR_DEFECTO)));
         List<RegistroBitacora> registros = bitacora.listarUltimos(limite);
@@ -45,7 +43,6 @@ public final class ServicioAuditoria {
         return respuesta;
     }
 
-    /** AUDITAR_BITACORA: recalcula la cadena SHA-256 completa. */
     public Mensaje auditar(Sesion sesion) throws SQLException {
         ResultadoAuditoria resultado = bitacora.verificarCadena();
         String detalle = resultado.integra()
@@ -72,7 +69,7 @@ public final class ServicioAuditoria {
                 return limite;
             }
         } catch (NumberFormatException e) {
-            // cae al error de abajo
+
         }
         throw new ExcepcionValidacion("El límite debe estar entre 1 y 500");
     }

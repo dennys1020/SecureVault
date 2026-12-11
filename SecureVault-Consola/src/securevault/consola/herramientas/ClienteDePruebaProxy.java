@@ -21,16 +21,6 @@ import java.net.Socket;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 
-/**
- * Cliente mínimo para probar el proxy de punta a punta sin el cliente JavaFX (también sirve para las evidencias
- * de Wireshark y de rate limiting). Valida el certificado del proxy igual que lo hará el cliente real.
- *
- * Variables: SV_CA_CERTIFICADO (ruta de ca.cer), SV_PRUEBA_CONTRASENA y SV_PRUEBA_PIN (las del usuario de prueba);
- * opcionales SV_PROXY_DIRECCION (127.0.0.1) y SV_PROXY_PUERTO (8443).
- *
- *   java -cp out securevault.consola.herramientas.ClienteDePruebaProxy login operador1
- *   java -cp out securevault.consola.herramientas.ClienteDePruebaProxy accion-no-permitida
- */
 public final class ClienteDePruebaProxy implements AutoCloseable {
 
     private static final String PRUEBA_LOGIN = "login";
@@ -85,14 +75,12 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
         }
     }
 
-    /** Socket hacia el proxy configurado (SV_PROXY_DIRECCION y SV_PROXY_PUERTO), sin leer nada. */
     static Socket abrirSocket() throws IOException {
         return new Socket(VariablesEntorno.opcional(VARIABLE_DIRECCION, DIRECCION_POR_DEFECTO),
                 VariablesEntorno.enteroOpcional(ConfiguracionProxy.VARIABLE_PUERTO,
                         ConfiguracionProxy.PUERTO_POR_DEFECTO));
     }
 
-    /** Se conecta al proxy, lee el saludo CERT1 y valida el certificado antes de enviar nada. */
     static ClienteDePruebaProxy conectar() throws IOException {
         X509Certificate certificadoCa;
         try (InputStream archivoCa = new FileInputStream(VariablesEntorno.requerida(VARIABLE_CERTIFICADO_CA))) {
@@ -134,7 +122,6 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
         }
     }
 
-    /** Cada petición usa una llave de sesión nueva, que se borra al salir del try. */
     Mensaje enviar(Mensaje peticion) throws IOException {
         try (ContextoSesion contexto = ContextoSesion.nuevo()) {
             TransporteTramas.escribir(salida, canal.sellarPeticion(peticion, contexto, System.currentTimeMillis()));

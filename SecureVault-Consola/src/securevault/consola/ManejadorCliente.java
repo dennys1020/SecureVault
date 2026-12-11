@@ -14,11 +14,6 @@ import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 
-/**
- * Atiende la conexión de un cliente: envía el saludo CERT1 y procesa sus tramas una por una, aplicando el rate
- * limiting y el tiempo máximo por trama. La primera trama inválida se registra en la consola y la conexión se
- * cierra sin responder. Al terminar, libera el lugar de la IP en el control de conexiones.
- */
 final class ManejadorCliente implements Runnable {
 
     private static final String CLIENTE_CERRO_LA_CONEXION = " cerró la conexión";
@@ -60,7 +55,6 @@ final class ManejadorCliente implements Runnable {
         }
     }
 
-    /** Termina con EOFException cuando el cliente cierra la conexión. */
     private void atenderPeticiones(EntradaConPlazo entradaConPlazo, OutputStream salida, String ipCliente)
             throws IOException {
         InputStream entrada = new BufferedInputStream(entradaConPlazo);

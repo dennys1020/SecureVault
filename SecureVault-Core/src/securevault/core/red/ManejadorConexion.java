@@ -16,10 +16,6 @@ import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 
-/**
- * Atiende un socket del Proxy. Cada trama se verifica (HMAC, ventana, nonce) antes de leer su contenido;
- * la primera trama inválida se registra en la bitácora y la conexión se cierra sin responder.
- */
 public final class ManejadorConexion implements Runnable {
 
     private final Socket socket;
@@ -69,7 +65,7 @@ public final class ManejadorConexion implements Runnable {
                 salida.flush();
             }
         } catch (SocketTimeoutException e) {
-            // conexión inactiva: se cierra
+
         } catch (IOException e) {
             System.err.println("Conexión con " + ipProxy + " terminada: " + e.getClass().getSimpleName());
         }

@@ -3,20 +3,8 @@ package securevault.comun;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 
-/**
- * Trama entre Proxy y Servidor Central (una línea terminada en '\n'):
- *
- *   SV1|accessKeyId|marcaTiempoMs|nonceB64|cuerpoB64|hmacB64
- *
- *   cuerpo = AES-256/GCM(llaveCifrado, Mensaje, AAD = "SV1|accessKeyId|marcaTiempoMs|nonceB64")  (IV de 12 bytes al inicio)
- *   hmac   = HmacSHA256(llaveMac, "SV1|accessKeyId|marcaTiempoMs|nonceB64|cuerpoB64")
- *   llaveMac     = HmacSHA256(PSK, "SecureVault/v1/mac")
- *   llaveCifrado = HmacSHA256(PSK, "SecureVault/v1/enc")
- *
- * El mismo formato se usa en las respuestas. El proxy usa esta misma clase (sella sus peticiones y abre
- * las respuestas).
- */
 public final class CanalSeguroProxy {
 
     public static final String VERSION = "SV1";
@@ -38,13 +26,27 @@ public final class CanalSeguroProxy {
     private final byte[] llaveCifrado;
     private final ControlRepeticion controlRepeticion = new ControlRepeticion();
 
+    public static CanalSeguroProxy desdeEntorno() {
+        String identificador = VariablesEntorno.requerida("SV_ACCESS_KEY_ID");
+        if (!identificador.matches("[A-Za-z0-9-]{8,64}")) {
+            throw new IllegalStateException(
+                    "SV_ACCESS_KEY_ID debe tener de 8 a 64 caracteres ASCII: "
+                    + "letras, números o guiones");
+        }
+        byte[] psk = VariablesEntorno.llaveConMinimo("SV_PSK", 32);
+        try {
+            return new CanalSeguroProxy(identificador, psk);
+        } finally {
+            Arrays.fill(psk, (byte) 0);
+        }
+    }
+
     public CanalSeguroProxy(String accessKeyId, byte[] psk) {
         this.accessKeyId = accessKeyId;
         this.llaveMac = Cripto.derivarLlave(psk, PROPOSITO_MAC);
         this.llaveCifrado = Cripto.derivarLlave(psk, PROPOSITO_CIFRADO);
     }
 
-    /** Verifica HMAC, Access Key ID, ventana y nonce; luego descifra. Cualquier falla lanza ExcepcionSeguridad. */
     public Mensaje abrir(byte[] trama, long ahora) {
         String[] partes = FormatoTrama.separar(trama, CAMPOS, VERSION);
         String encabezado = FormatoTrama.unir(partes[FormatoTrama.INDICE_VERSION], partes[INDICE_ACCESS_KEY_ID],
@@ -60,7 +62,6 @@ public final class CanalSeguroProxy {
         return CuerpoCifrado.descifrar(llaveCifrado, partes[INDICE_CUERPO], encabezado);
     }
 
-    /** Arma la trama cifrada y firmada (sin el '\n' final). */
     public byte[] sellar(Mensaje mensaje, long ahora) {
         String encabezado = FormatoTrama.unir(VERSION, accessKeyId, Long.toString(ahora),
                 ControlRepeticion.nuevoNonce());
@@ -69,7 +70,6 @@ public final class CanalSeguroProxy {
         return FormatoTrama.unirEnBytes(encabezado, cuerpo, hmac);
     }
 
-    /** Lee una línea con tope de tamaño. Devuelve null si el otro extremo cerró la conexión. */
     public static byte[] leerTrama(InputStream entrada) throws IOException {
         byte[] trama;
         try {

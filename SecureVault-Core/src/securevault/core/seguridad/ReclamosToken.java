@@ -1,9 +1,8 @@
 package securevault.core.seguridad;
 
-import securevault.core.dominio.NombreUsuario;
-import securevault.core.dominio.Rol;
+import securevault.comun.NombreUsuario;
+import securevault.comun.Rol;
 
-/** Contenido verificado de un token de acceso. */
 public final class ReclamosToken {
 
     private final String token;

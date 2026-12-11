@@ -2,7 +2,6 @@ package securevault.core.datos;
 
 import java.math.BigDecimal;
 
-/** Fila de ordenes tal como está en MySQL (campos sensibles todavía cifrados). */
 public final class OrdenAlmacenada {
 
     private final long id;
@@ -49,7 +48,7 @@ public final class OrdenAlmacenada {
     public BigDecimal monto() { return monto; }
     public String beneficiarioCifrado() { return beneficiarioCifrado; }
     public String descripcionCifrada() { return descripcionCifrada; }
-    /** null en los listados (el documento solo se carga al consultar una orden). */
+
     public String documentoCifrado() { return documentoCifrado; }
     public String hashDocumento() { return hashDocumento; }
     public long marcaTiempo() { return marcaTiempo; }

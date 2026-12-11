@@ -12,13 +12,13 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Arrays;
 
-import securevault.cliente.modelo.RolCliente;
 import securevault.comun.AccionPermitida;
 import securevault.comun.CanalCliente;
 import securevault.comun.ContextoSesion;
 import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
 import securevault.comun.Mensaje;
+import securevault.comun.Rol;
 import securevault.comun.SaludoProxy;
 import securevault.comun.TransporteTramas;
 import securevault.comun.ValidadorCertificadoProxy;
@@ -41,7 +41,7 @@ public final class AccesoProxy {
             Mensaje respuesta = enviar(AccionPermitida.LOGIN, peticion);
             try {
                 return new SesionCliente(usuario,
-                        RolCliente.valueOf(respuesta.texto("rol")),
+                        Rol.desdeTexto(respuesta.texto("rol")),
                         respuesta.bytes("token"),
                         Long.parseLong(respuesta.texto("expira")),
                         "SI".equals(respuesta.texto("llaveRegistrada")));

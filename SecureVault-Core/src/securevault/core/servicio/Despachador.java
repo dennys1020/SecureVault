@@ -6,7 +6,7 @@ import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
 
 import securevault.core.datos.BitacoraSeguridad;
-import securevault.core.dominio.Rol;
+import securevault.comun.Rol;
 
 import java.sql.SQLException;
 import java.util.Collections;
@@ -16,10 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Punto único por el que pasa toda petición ya descifrada: valida token, revisa permisos por rol
- * (menor privilegio), enruta al servicio y deja en la bitácora cada rechazo.
- */
 public final class Despachador {
 
     private static final Map<AccionPermitida, Set<Rol>> PERMISOS;

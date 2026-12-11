@@ -2,10 +2,6 @@ package securevault.comun;
 
 import java.util.regex.Pattern;
 
-/**
- * Control anti-replay compartido por los dos tramos (cliente ↔ proxy y proxy ↔ servidor):
- * la marca de tiempo debe estar dentro de la ventana y el nonce no puede repetirse dentro de ella.
- */
 final class ControlRepeticion {
 
     static final long VENTANA_MS = 30 * 1000L;
@@ -23,7 +19,6 @@ final class ControlRepeticion {
         return Cripto.b64(Cripto.aleatorio(BYTES_NONCE));
     }
 
-    /** Lanza ExcepcionSeguridad si la marca de tiempo está fuera de la ventana o el nonce es inválido o repetido. */
     void verificar(String marcaTiempoTexto, String nonce, long ahora) {
         long marcaTiempo = leerMarcaTiempo(marcaTiempoTexto);
         if (Math.abs(ahora - marcaTiempo) > VENTANA_MS) {

@@ -3,7 +3,6 @@ package securevault.consola;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/** Registro en consola del proxy: solo fecha, IP y motivo. Nunca secretos, tokens ni contenido de mensajes. */
 final class RegistroEventos {
 
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");

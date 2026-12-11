@@ -1,9 +1,8 @@
 package securevault.core.datos;
 
-import securevault.core.dominio.NombreUsuario;
-import securevault.core.dominio.Rol;
+import securevault.comun.NombreUsuario;
+import securevault.comun.Rol;
 
-/** Fila de la tabla usuarios unida con su rol. */
 public final class UsuarioRegistrado {
 
     private final long id;
@@ -47,7 +46,6 @@ public final class UsuarioRegistrado {
         return hashPin;
     }
 
-    /** Llave pública X.509 en Base64, o null si el usuario todavía no la registra. */
     public String llavePublica() {
         return llavePublica;
     }

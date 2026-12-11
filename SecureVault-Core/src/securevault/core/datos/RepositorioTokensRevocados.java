@@ -6,7 +6,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 
-/** Lista negra de tokens (por su jti) cerrados antes de expirar. */
 public final class RepositorioTokensRevocados {
 
     private final ConexionBD bd;

@@ -8,11 +8,6 @@ import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 
-/**
- * Lado del cliente: valida el certificado que presenta el proxy en el saludo CERT1 contra el certificado de la
- * CA de SecureVault (ca.cer, incluido en el cliente y distribuido fuera de banda). Si cualquier paso falla lanza
- * ExcepcionSeguridad y el cliente no debe enviar ninguna petición por esa conexión.
- */
 public final class ValidadorCertificadoProxy {
 
     public static final String NOMBRE_PROXY = "CN=securevault-proxy";
@@ -32,7 +27,6 @@ public final class ValidadorCertificadoProxy {
         this.certificadoCa = certificadoCa;
     }
 
-    /** Lee un certificado X.509 en DER o PEM (por ejemplo, el archivo ca.cer). */
     public static X509Certificate leerCertificado(InputStream entrada) {
         try {
             return (X509Certificate) CertificateFactory.getInstance(TIPO_CERTIFICADO).generateCertificate(entrada);
@@ -41,7 +35,6 @@ public final class ValidadorCertificadoProxy {
         }
     }
 
-    /** Vigencia, firma de la CA, nombre y uso de llave; si todo es correcto devuelve la llave pública del proxy. */
     public PublicKey validar(byte[] certificadoProxyDer) {
         X509Certificate certificadoProxy = leerCertificado(new ByteArrayInputStream(certificadoProxyDer));
         verificarVigencia(certificadoProxy);

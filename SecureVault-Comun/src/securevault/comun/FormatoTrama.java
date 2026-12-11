@@ -3,7 +3,6 @@ package securevault.comun;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
-/** Formato común de todas las tramas: campos ASCII separados por '|', el primero es la versión del protocolo. */
 final class FormatoTrama {
 
     static final int INDICE_VERSION = 0;
@@ -24,7 +23,6 @@ final class FormatoTrama {
         return unir(campos).getBytes(StandardCharsets.US_ASCII);
     }
 
-    /** Separa la trama; lanza ExcepcionSeguridad si no tiene los campos esperados o la versión no coincide. */
     static String[] separar(byte[] trama, int camposEsperados, String versionEsperada) {
         String[] partes = new String(trama, StandardCharsets.US_ASCII).split(SEPARADOR_REGEX, SIN_LIMITE_DE_CAMPOS);
         if (partes.length != camposEsperados || !versionEsperada.equals(partes[INDICE_VERSION])) {

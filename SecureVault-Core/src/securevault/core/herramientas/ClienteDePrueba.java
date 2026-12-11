@@ -4,14 +4,14 @@ import securevault.comun.Cripto;
 import securevault.comun.Mensaje;
 import securevault.comun.CanalSeguroProxy;
 
-import securevault.core.dominio.Beneficiario;
-import securevault.core.dominio.Decision;
-import securevault.core.dominio.Descripcion;
-import securevault.core.dominio.IdOrden;
-import securevault.core.dominio.MarcaTiempo;
-import securevault.core.dominio.Monto;
-import securevault.core.dominio.NombreUsuario;
-import securevault.core.seguridad.DatosFirmados;
+import securevault.comun.Beneficiario;
+import securevault.comun.Decision;
+import securevault.comun.Descripcion;
+import securevault.comun.IdOrden;
+import securevault.comun.MarcaTiempo;
+import securevault.comun.Monto;
+import securevault.comun.NombreUsuario;
+import securevault.comun.DatosFirmados;
 
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -25,15 +25,11 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.Signature;
+
+import securevault.comun.FirmaRsa;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 
-/**
- * Hace de Proxy + Cliente para probar el servidor sin la parte de A y B, y sirve de referencia de los formatos.
- * Usa SV_PSK y SV_ACCESS_KEY_ID del entorno. Guarda llaves de prueba en ./llaves-prueba.
- *
- *   java -cp out securevault.core.herramientas.ClienteDePrueba escenario | token-alterado | firma-alterada | hmac-alterado | auditar
- */
 public final class ClienteDePrueba {
 
     private static final String CONTRASENA = "SecureVault#2026";
@@ -143,7 +139,6 @@ public final class ClienteDePrueba {
         return respuesta.texto("token");
     }
 
-    /** Llave local de prueba (en el cliente real va en un KeyStore protegido). */
     private PrivateKey asegurarLlave(String usuario, String token) throws Exception {
         File archivo = new File("llaves-prueba", usuario + ".pkcs8");
         if (archivo.exists()) {
@@ -161,7 +156,7 @@ public final class ClienteDePrueba {
     }
 
     private static String firmar(PrivateKey llave, byte[] datos) throws Exception {
-        Signature firmador = Signature.getInstance("SHA256withRSA");
+        Signature firmador = Signature.getInstance(FirmaRsa.ALGORITMO);
         firmador.initSign(llave);
         firmador.update(datos);
         return Base64.getEncoder().encodeToString(firmador.sign());

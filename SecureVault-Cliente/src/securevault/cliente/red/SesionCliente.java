@@ -3,20 +3,20 @@ package securevault.cliente.red;
 import java.io.IOException;
 import java.util.Arrays;
 
-import securevault.cliente.modelo.RolCliente;
 import securevault.comun.AccionPermitida;
 import securevault.comun.ExcepcionValidacion;
 import securevault.comun.Mensaje;
+import securevault.comun.Rol;
 
 public final class SesionCliente implements AutoCloseable {
     private final String usuario;
-    private final RolCliente rol;
+    private final Rol rol;
     private final byte[] token;
     private final long expira;
     private boolean llaveRegistrada;
     private boolean cerrada;
 
-    SesionCliente(String usuario, RolCliente rol, byte[] token, long expira,
+    SesionCliente(String usuario, Rol rol, byte[] token, long expira,
                   boolean llaveRegistrada) {
         if (token.length == 0) {
             throw new ExcepcionValidacion("El servidor devolvió un token vacío.");
@@ -32,7 +32,7 @@ public final class SesionCliente implements AutoCloseable {
         return usuario;
     }
 
-    public RolCliente getRol() {
+    public Rol getRol() {
         return rol;
     }
 

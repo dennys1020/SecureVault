@@ -1,10 +1,7 @@
-package securevault.core.dominio;
-
-import securevault.comun.ExcepcionValidacion;
+package securevault.comun;
 
 import java.util.regex.Pattern;
 
-/** Primitiva de dominio: identificador positivo de una orden. */
 public final class IdOrden {
 
     private static final Pattern FORMATO = Pattern.compile("^[1-9]\\d{0,17}$");

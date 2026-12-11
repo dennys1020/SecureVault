@@ -4,11 +4,6 @@ import securevault.comun.ExcepcionValidacion;
 
 import java.util.Arrays;
 
-/**
- * Patrón Read-Once Object: guarda una contraseña o un PIN en un char[] que se puede leer una sola vez
- * y que se sobreescribe con ceros (Arrays.fill) al cerrar. Nunca se convierte a String.
- * Úsese siempre con try-with-resources.
- */
 public final class SecretoDeUnSoloUso implements AutoCloseable {
 
     private static final int CONTRASENA_MINIMO = 8;
@@ -42,7 +37,6 @@ public final class SecretoDeUnSoloUso implements AutoCloseable {
         return new SecretoDeUnSoloUso(valor);
     }
 
-    /** Entrega el arreglo una única vez. Quien lo recibe no debe guardarlo: close() lo borra. */
     public synchronized char[] leer() {
         if (consumido) {
             throw new IllegalStateException("El secreto ya fue leído");

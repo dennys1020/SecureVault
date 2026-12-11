@@ -1,8 +1,6 @@
-package securevault.core.dominio;
+package securevault.comun;
 
-import securevault.comun.ExcepcionValidacion;
 
-/** Los tres perfiles aislados del sistema. */
 public enum Rol {
     OPERADOR,
     AUTORIZADOR,
