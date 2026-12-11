@@ -30,6 +30,7 @@ import javafx.stage.Stage;
 
 import securevault.cliente.app.NavegadorCliente;
 import securevault.cliente.componente.CampoSecreto;
+import securevault.cliente.componente.TecladoTexto;
 import securevault.cliente.componente.TecladoVirtual;
 import securevault.cliente.red.OperacionesCliente;
 import securevault.cliente.red.OperacionesCliente.Fila;
@@ -124,7 +125,7 @@ public final class PanelRolController {
         CampoSecreto clave = claveAlmacen();
         Dialog<ButtonType> dialogo = dialogo("Registrar llave pública",
                 new Label("Almacén: " + almacen.getFileName() + " · Alias: " + alias),
-                clave);
+                entradaClave(clave));
         confirmar(dialogo, clave.textProperty().isEmpty());
         if (!aceptado(dialogo)) {
             clave.limpiar();
@@ -152,7 +153,8 @@ public final class PanelRolController {
         CampoSecreto clave = claveAlmacen();
         Dialog<ButtonType> dialogo = dialogo("Crear y firmar orden",
                 monto, beneficiario, descripcion,
-                selectorArchivo(respaldo, "Seleccionar respaldo"), clave);
+                selectorArchivo(respaldo, "Seleccionar respaldo"),
+                entradaClave(clave));
         confirmar(dialogo, monto.textProperty().isEmpty()
                 .or(beneficiario.textProperty().isEmpty())
                 .or(descripcion.textProperty().isEmpty())
@@ -236,7 +238,7 @@ public final class PanelRolController {
         TecladoVirtual teclado = new TecladoVirtual();
         Dialog<ButtonType> dialogo = dialogo(titulo,
                 new Label("Orden #" + filas.getSelectionModel()
-                        .getSelectedItem().getId()), clave, teclado);
+                        .getSelectedItem().getId()), entradaClave(clave), teclado);
         Button confirmar = (Button) dialogo.getDialogPane()
                 .lookupButton(ButtonType.OK);
         confirmar.addEventFilter(javafx.event.ActionEvent.ACTION, evento -> {
@@ -444,6 +446,16 @@ public final class PanelRolController {
         campo.setId(id);
         campo.setPromptText(indicacion);
         return campo;
+    }
+
+    private static HBox entradaClave(CampoSecreto clave) {
+        Button teclado = new Button("Teclado virtual");
+        teclado.setId("tecladoClaveAlmacen");
+        teclado.setAccessibleText("Teclado virtual para contraseña del almacén");
+        teclado.setOnAction(evento -> TecladoTexto.mostrar(
+                clave, "Contraseña del almacén"));
+        HBox.setHgrow(clave, Priority.ALWAYS);
+        return new HBox(6, clave, teclado);
     }
 
     private static CampoSecreto claveAlmacen() {

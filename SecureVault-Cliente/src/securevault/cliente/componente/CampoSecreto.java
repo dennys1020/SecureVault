@@ -22,11 +22,8 @@ public final class CampoSecreto extends TextField {
 
     private void capturar(KeyEvent evento) {
         String caracter = evento.getCharacter();
-        if (!soloTecladoVirtual && caracter != null && !caracter.isEmpty()) {
-            char valor = caracter.charAt(0);
-            if (!Character.isISOControl(valor)) {
-                agregar(valor);
-            }
+        if (caracter != null && !caracter.isEmpty()) {
+            ingresarCaracter(caracter.charAt(0));
         }
         evento.consume();
     }
@@ -47,6 +44,12 @@ public final class CampoSecreto extends TextField {
         if (longitud < maxLength) {
             secreto[longitud++] = valor;
             mostrarMascara();
+        }
+    }
+
+    public void ingresarCaracter(char caracter) {
+        if (!soloTecladoVirtual && !Character.isISOControl(caracter)) {
+            agregar(caracter);
         }
     }
 

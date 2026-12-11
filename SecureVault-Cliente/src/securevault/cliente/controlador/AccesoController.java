@@ -11,6 +11,7 @@ import javafx.stage.Stage;
 
 import securevault.cliente.app.NavegadorCliente;
 import securevault.cliente.componente.CampoSecreto;
+import securevault.cliente.componente.TecladoTexto;
 import securevault.cliente.componente.TecladoVirtual;
 import securevault.cliente.red.AccesoProxy;
 import securevault.cliente.red.SesionCliente;
@@ -29,6 +30,27 @@ public final class AccesoController {
     private Button botonAcceso;
     @FXML
     private TecladoVirtual tecladoPin;
+
+    @FXML
+    private Button tecladoUsuario;
+    @FXML
+    private Button tecladoContrasena;
+
+    @FXML
+    private void initialize() {
+        tecladoUsuario.disableProperty().bind(botonAcceso.disableProperty());
+        tecladoContrasena.disableProperty().bind(botonAcceso.disableProperty());
+    }
+
+    @FXML
+    private void abrirTecladoUsuario() {
+        TecladoTexto.mostrar(usuarioField, "Usuario");
+    }
+
+    @FXML
+    private void abrirTecladoContrasena() {
+        TecladoTexto.mostrar(contrasenaField, "Contraseña");
+    }
 
     @FXML
     private void validarAcceso() {

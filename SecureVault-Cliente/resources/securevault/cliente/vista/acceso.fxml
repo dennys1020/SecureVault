@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import securevault.cliente.componente.BotonConResalte?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
+<?import securevault.cliente.componente.BotonConResalte?>
 
 <BorderPane style="-fx-background-color: #101614;" xmlns="http://javafx.com/javafx/8.0.202" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.AccesoController">
     <center>
@@ -31,9 +33,21 @@
                 <padding><Insets bottom="34.0" left="38.0" right="38.0" top="34.0" /></padding>
                 <Label style="-fx-text-fill: #17251d; -fx-font-size: 27px; -fx-font-weight: bold;" text="Identifícate" />
                 <Label style="-fx-text-fill: #66746b; -fx-font-size: 13px;" text="Ingresa tus datos" />
-                <Label style="-fx-text-fill: #405348; -fx-font-size: 11px; -fx-font-weight: bold;" text="USUARIO" />
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label style="-fx-text-fill: #405348; -fx-font-size: 11px; -fx-font-weight: bold;" text="USUARIO" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="tecladoUsuario" text="Teclado virtual"
+                            onAction="#abrirTecladoUsuario"
+                            accessibleText="Teclado virtual para usuario" />
+                </HBox>
                 <TextField fx:id="usuarioField" promptText="Usuario institucional" style="-fx-background-color: white; -fx-border-color: #cbd5cc; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 11;" />
-                <Label style="-fx-text-fill: #405348; -fx-font-size: 11px; -fx-font-weight: bold;" text="CONTRASEÑA" />
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label style="-fx-text-fill: #405348; -fx-font-size: 11px; -fx-font-weight: bold;" text="CONTRASEÑA" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="tecladoContrasena" text="Teclado virtual"
+                            onAction="#abrirTecladoContrasena"
+                            accessibleText="Teclado virtual para contraseña" />
+                </HBox>
                 <securevault.cliente.componente.CampoSecreto fx:id="contrasenaField" maxWidth="Infinity" promptText="Contraseña" style="-fx-background-color: white; -fx-border-color: #cbd5cc; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 11;" />
                 <Label style="-fx-text-fill: #405348; -fx-font-size: 11px; -fx-font-weight: bold;" text="Código de verificación" />
                 <securevault.cliente.componente.TecladoVirtual fx:id="tecladoPin" accessibleText="Teclado virtual para el código" />
