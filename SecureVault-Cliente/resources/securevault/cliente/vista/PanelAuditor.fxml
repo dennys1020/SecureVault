@@ -22,6 +22,7 @@
             <Label text="AUDITOR" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
             <Label fx:id="etiquetaUsuario" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
             <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="botonGenerarAlmacen" text="Generar almacén PKCS12" onAction="#manejarGenerarAlmacen" />
             <Button text="Usar almacén PKCS12" onAction="#manejarConfigurarAlmacen" />
             <Button fx:id="botonRegistrarLlave" text="Registrar llave pública" onAction="#manejarRegistrarLlave" />
             <Button text="Cerrar sesión" onAction="#manejarCerrarSesion" />

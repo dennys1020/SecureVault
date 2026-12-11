@@ -3,9 +3,12 @@ package securevault.cliente.seguridad;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.Key;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.SecureRandom;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 
@@ -16,11 +19,13 @@ import securevault.comun.FirmaRsaComun;
 public final class AlmacenLlavesLocalServicio {
 
     private static final String ALGORITMO_RSA = "RSA";
+    private static final int BITS_LLAVE_RSA = 3072;
     private static final int LONGITUD_VACIA = 0;
     private static final String DATOS_FALTANTES_FIRMA = "Faltan datos para firmar la orden.";
     private static final String DATOS_FALTANTES_CERTIFICADO = "Faltan datos para leer el certificado.";
     private static final String SIN_LLAVE_PRIVADA_RSA = "El alias debe contener una llave privada RSA.";
     private static final String SIN_CERTIFICADO_X509 = "No existe un certificado X.509 para el alias.";
+    private static final String DATOS_FALTANTES_GENERACION = "Faltan datos para generar el almacén.";
 
     private AlmacenLlavesLocalServicio() {
     }
@@ -55,6 +60,25 @@ public final class AlmacenLlavesLocalServicio {
         } finally {
             credenciales.borrarContrasena();
         }
+    }
+
+    /**
+     * Genera un par RSA y lo guarda en un PKCS12 nuevo con un certificado autofirmado.
+     * No borra la contraseña: quien llama la usa después para registrar la llave pública.
+     */
+    public static void generarAlmacen(CredencialesAlmacen credenciales, String nombreComun)
+            throws IOException, GeneralSecurityException {
+        if (!estanCompletas(credenciales)) {
+            throw new IllegalArgumentException(DATOS_FALTANTES_GENERACION);
+        }
+        KeyPairGenerator generador = KeyPairGenerator.getInstance(ALGORITMO_RSA);
+        generador.initialize(BITS_LLAVE_RSA, new SecureRandom());
+        KeyPair parLlaves = generador.generateKeyPair();
+        X509Certificate certificado = CertificadoAutofirmado.crear(parLlaves, nombreComun);
+        KeyStore almacen = AlmacenPkcs12Comun.crearAlmacenVacio();
+        almacen.setKeyEntry(credenciales.getAlias(), parLlaves.getPrivate(), credenciales.getContrasena(),
+                new Certificate[] {certificado});
+        AlmacenPkcs12Comun.guardarAlmacenNuevo(almacen, credenciales.getRutaAlmacen(), credenciales.getContrasena());
     }
 
     private static boolean estanCompletas(CredencialesAlmacen credenciales) {
