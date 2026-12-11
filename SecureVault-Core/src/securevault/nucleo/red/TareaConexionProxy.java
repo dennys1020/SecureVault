@@ -25,6 +25,8 @@ public final class TareaConexionProxy implements Runnable {
     private static final String CONEXION_RECHAZADA = "CONEXION_SERVIDOR | RECHAZO";
     private static final String MENSAJE_INVALIDO = "CONEXION_SERVIDOR | MENSAJE_INVALIDO";
     private static final String TIEMPO_AGOTADO = "CONEXION_SERVIDOR | TIEMPO_AGOTADO";
+    private static final String PROXY_CONECTADO = "CONEXION_SERVIDOR | PROXY_CONECTADO {0}";
+    private static final String PROXY_DESCONECTADO = "CONEXION_SERVIDOR | PROXY_DESCONECTADO {0}";
     private static final String CONTENIDO_MALFORMADO = "contenido descifrado mal formado";
 
     private final Socket socket;
@@ -40,6 +42,7 @@ public final class TareaConexionProxy implements Runnable {
     @Override
     public void run() {
         String ipProxy = socket.getInetAddress().getHostAddress();
+        REGISTRADOR.log(Level.INFO, PROXY_CONECTADO, ipProxy);
         try (Socket conexion = socket;
                 InputStream entrada = new BufferedInputStream(conexion.getInputStream());
                 OutputStream salida = new BufferedOutputStream(conexion.getOutputStream())) {
@@ -51,6 +54,8 @@ public final class TareaConexionProxy implements Runnable {
             REGISTRADOR.log(Level.WARNING, TIEMPO_AGOTADO);
         } catch (IOException e) {
             RegistroOperacionesComun.registrarFallo(REGISTRADOR, ACCION_CONEXION, e);
+        } finally {
+            REGISTRADOR.log(Level.INFO, PROXY_DESCONECTADO, ipProxy);
         }
     }
 

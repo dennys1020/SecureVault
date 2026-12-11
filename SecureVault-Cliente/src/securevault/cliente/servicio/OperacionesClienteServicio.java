@@ -88,6 +88,16 @@ public final class OperacionesClienteServicio {
         sesion.setLlaveRegistrada(true);
     }
 
+    public void generarYRegistrarLlave(CredencialesAlmacen credenciales)
+            throws IOException, GeneralSecurityException {
+        try {
+            AlmacenLlavesLocalServicio.generarAlmacen(credenciales, sesion.getNombreUsuario());
+            registrarLlave(credenciales);
+        } finally {
+            credenciales.borrarContrasena();
+        }
+    }
+
     public String crearOrden(BorradorOrden borrador, CredencialesAlmacen credenciales)
             throws IOException, GeneralSecurityException {
         byte[] documento = null;

@@ -2,14 +2,17 @@ package securevault.cliente.controlador;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -51,6 +54,7 @@ public abstract class PanelRolControlador {
     private static final Logger REGISTRADOR = Logger.getLogger(PanelRolControlador.class.getName());
     private static final String ACCION_CONFIGURAR_LLAVE = "CONFIGURAR_LLAVE";
     private static final String ACCION_ABRIR_ACCESO = "ABRIR_ACCESO";
+    private static final String ACCION_GENERAR_ALMACEN = "GENERAR_ALMACEN";
     private static final String LLAVE_CONFIGURADA = "CONFIGURAR_LLAVE | EXITO";
     private static final String REVOCACION_NO_CONFIRMADA = "LOGOUT | REVOCACION_NO_CONFIRMADA {0}";
     private static final String HILO_OPERACION = "securevault-operacion";
@@ -63,6 +67,18 @@ public abstract class PanelRolControlador {
     private static final String TITULO_ALMACEN = "Seleccionar almacén local";
     private static final String TITULO_SELECTOR_ALMACEN = "Seleccionar almacén PKCS12";
     private static final String TITULO_REGISTRAR_LLAVE = "Registrar llave pública";
+    private static final String TITULO_GENERAR_ALMACEN = "Generar almacén PKCS12";
+    private static final String TITULO_SELECTOR_NUEVO_ALMACEN = "Guardar almacén PKCS12";
+    private static final String EXPLICACION_GENERAR_ALMACEN = "Se generará tu par de llaves RSA en este equipo "
+            + "y se registrará la llave pública en el servidor. La llave privada nunca sale de tu computadora.";
+    private static final String INDICACION_CONFIRMAR_CONTRASENA = "Confirma la contraseña del almacén";
+    private static final String DESCRIPCION_FILTRO_ALMACEN = "Almacén PKCS12 (*.p12)";
+    private static final String PATRON_FILTRO_ALMACEN = "*.p12";
+    private static final String EXTENSION_ALMACEN = ".p12";
+    private static final String PROPIEDAD_CARPETA_USUARIO = "user.home";
+    private static final String ALIAS_PREDETERMINADO = "firma";
+    private static final int LONGITUD_MINIMA_CONTRASENA_ALMACEN = 8;
+    private static final char CARACTER_NULO = '\0';
     private static final String INDICACION_RUTA_ALMACEN = "Ruta al archivo PKCS12";
     private static final String INDICACION_ALIAS = "Alias de la llave RSA";
     private static final String INDICACION_CONTRASENA_ALMACEN = "Contraseña del almacén PKCS12";
@@ -76,6 +92,10 @@ public abstract class PanelRolControlador {
     private static final String ALMACEN_SELECCIONADO = "Almacén local seleccionado.";
     private static final String RUTA_ALMACEN_INVALIDA = "La ruta del almacén no es válida.";
     private static final String LLAVE_REGISTRADA = "Llave pública registrada.";
+    private static final String ALMACEN_GENERADO = "Almacén generado y llave pública registrada.";
+    private static final String CONTRASENAS_DISTINTAS = "Las contraseñas no coinciden.";
+    private static final String ALMACEN_YA_EXISTE =
+            "Ya existe un archivo en esa ruta. Elige otra o usa «Usar almacén PKCS12».";
     private static final String LLAVE_PENDIENTE = "Llave pública pendiente";
     private static final String SIN_ALMACEN = "Sin almacén local seleccionado";
     private static final String ALMACEN_FALTANTE = "Selecciona tu almacén PKCS12 y su alias.";
@@ -94,6 +114,7 @@ public abstract class PanelRolControlador {
     @FXML protected Label etiquetaLlave;
     @FXML protected Label etiquetaEstado;
     @FXML protected Button botonRegistrarLlave;
+    @FXML protected Button botonGenerarAlmacen;
     @FXML protected ListView<FilaVista> listaFilas;
     @FXML protected TextArea areaTextoDetalle;
 
@@ -131,6 +152,34 @@ public abstract class PanelRolControlador {
         exigirCampos(dialogo, campoTextoRuta.textProperty().isEmpty().or(campoTextoAlias.textProperty().isEmpty()));
         if (fueAceptado(dialogo)) {
             guardarAlmacen(campoTextoRuta.getText().trim(), campoTextoAlias.getText().trim());
+        }
+    }
+
+    @FXML
+    protected void manejarGenerarAlmacen() {
+        TextField campoTextoRuta = crearCampo(INDICACION_RUTA_ALMACEN);
+        campoTextoRuta.setText(crearRutaPredeterminada().toString());
+        CampoSecreto campoSecretoContrasena = crearCampoContrasenaAlmacen();
+        CampoSecreto campoSecretoConfirmacion = crearCampoContrasenaAlmacen();
+        campoSecretoConfirmacion.setPromptText(INDICACION_CONFIRMAR_CONTRASENA);
+        Label etiquetaExplicacion = new Label(EXPLICACION_GENERAR_ALMACEN);
+        etiquetaExplicacion.setWrapText(true);
+        Dialog<ButtonType> dialogo = crearDialogo(TITULO_GENERAR_ALMACEN, etiquetaExplicacion,
+                crearSelectorArchivoNuevo(campoTextoRuta), crearEntradaContrasena(campoSecretoContrasena),
+                crearEntradaContrasena(campoSecretoConfirmacion));
+        exigirCampos(dialogo, campoTextoRuta.textProperty().isEmpty()
+                .or(campoSecretoContrasena.textProperty().length().lessThan(LONGITUD_MINIMA_CONTRASENA_ALMACEN))
+                .or(campoSecretoConfirmacion.textProperty().isEmpty()));
+        boolean fueConfirmado = fueAceptado(dialogo);
+        char[] contrasena = campoSecretoContrasena.consumir();
+        char[] confirmacion = campoSecretoConfirmacion.consumir();
+        boolean coinciden = Arrays.equals(contrasena, confirmacion);
+        Arrays.fill(confirmacion, CARACTER_NULO);
+        if (fueConfirmado && coinciden) {
+            generarAlmacen(campoTextoRuta.getText().trim(), contrasena);
+        } else {
+            Arrays.fill(contrasena, CARACTER_NULO);
+            mostrarErrorSiConfirmo(fueConfirmado, CONTRASENAS_DISTINTAS);
         }
     }
 
@@ -234,17 +283,8 @@ public abstract class PanelRolControlador {
     }
 
     protected HBox crearSelectorArchivo(TextField campoTextoRuta, String titulo) {
-        Button botonExaminar = new Button(BOTON_EXAMINAR);
-        botonExaminar.setOnAction(evento -> {
-            FileChooser selector = new FileChooser();
-            selector.setTitle(titulo);
-            File archivo = selector.showOpenDialog(cajaVerticalPanel.getScene().getWindow());
-            if (archivo != null) {
-                campoTextoRuta.setText(archivo.getAbsolutePath());
-            }
-        });
-        HBox.setHgrow(campoTextoRuta, Priority.ALWAYS);
-        return new HBox(ESPACIO_FILA, campoTextoRuta, botonExaminar);
+        return crearSelector(campoTextoRuta, titulo,
+                selector -> selector.showOpenDialog(cajaVerticalPanel.getScene().getWindow()));
     }
 
     protected static void exigirCampos(Dialog<ButtonType> dialogo, BooleanBinding estaIncompleto) {
@@ -298,6 +338,72 @@ public abstract class PanelRolControlador {
         }
     }
 
+    private HBox crearSelectorArchivoNuevo(TextField campoTextoRuta) {
+        return crearSelector(campoTextoRuta, TITULO_SELECTOR_NUEVO_ALMACEN, selector -> {
+            Path rutaPredeterminada = crearRutaPredeterminada();
+            selector.setInitialDirectory(rutaPredeterminada.getParent().toFile());
+            selector.setInitialFileName(rutaPredeterminada.getFileName().toString());
+            selector.getExtensionFilters().add(
+                    new FileChooser.ExtensionFilter(DESCRIPCION_FILTRO_ALMACEN, PATRON_FILTRO_ALMACEN));
+            return selector.showSaveDialog(cajaVerticalPanel.getScene().getWindow());
+        });
+    }
+
+    private HBox crearSelector(TextField campoTextoRuta, String titulo, Function<FileChooser, File> mostrarSelector) {
+        Button botonExaminar = new Button(BOTON_EXAMINAR);
+        botonExaminar.setOnAction(evento -> {
+            FileChooser selector = new FileChooser();
+            selector.setTitle(titulo);
+            File archivo = mostrarSelector.apply(selector);
+            if (archivo != null) {
+                campoTextoRuta.setText(archivo.getAbsolutePath());
+            }
+        });
+        HBox.setHgrow(campoTextoRuta, Priority.ALWAYS);
+        return new HBox(ESPACIO_FILA, campoTextoRuta, botonExaminar);
+    }
+
+    private Path crearRutaPredeterminada() {
+        return Paths.get(System.getProperty(PROPIEDAD_CARPETA_USUARIO), sesion.getNombreUsuario() + EXTENSION_ALMACEN);
+    }
+
+    private void generarAlmacen(String ruta, char[] contrasena) {
+        try {
+            Path rutaNueva = Paths.get(ruta);
+            if (Files.exists(rutaNueva)) {
+                Arrays.fill(contrasena, CARACTER_NULO);
+                ValidacionManejador.mostrarError(etiquetaEstado, ALMACEN_YA_EXISTE);
+            } else {
+                CredencialesAlmacen credenciales = new CredencialesAlmacen();
+                credenciales.setRutaAlmacen(rutaNueva);
+                credenciales.setAlias(ALIAS_PREDETERMINADO);
+                credenciales.setContrasena(contrasena);
+                ejecutar(AccionPermitida.REGISTRAR_LLAVE, () -> {
+                    operaciones.generarYRegistrarLlave(credenciales);
+                    return rutaNueva;
+                }, this::aplicarAlmacenGenerado);
+            }
+        } catch (InvalidPathException e) {
+            Arrays.fill(contrasena, CARACTER_NULO);
+            ValidacionManejador.mostrarError(etiquetaEstado, RUTA_ALMACEN_INVALIDA);
+            RegistroOperacionesComun.registrarFallo(REGISTRADOR, ACCION_GENERAR_ALMACEN, e);
+        }
+    }
+
+    private void aplicarAlmacenGenerado(Path rutaGenerada) {
+        rutaAlmacen = rutaGenerada;
+        alias = ALIAS_PREDETERMINADO;
+        mostrarEstadoLlave();
+        ValidacionManejador.mostrarExito(etiquetaEstado, ALMACEN_GENERADO);
+        REGISTRADOR.log(Level.INFO, LLAVE_CONFIGURADA);
+    }
+
+    private void mostrarErrorSiConfirmo(boolean fueConfirmado, String mensaje) {
+        if (fueConfirmado) {
+            ValidacionManejador.mostrarError(etiquetaEstado, mensaje);
+        }
+    }
+
     private boolean tieneAlmacen() {
         if (rutaAlmacen == null) {
             ValidacionManejador.mostrarError(etiquetaEstado, ALMACEN_FALTANTE);
@@ -311,6 +417,7 @@ public abstract class PanelRolControlador {
         Object almacen = rutaAlmacen == null ? SIN_ALMACEN : rutaAlmacen.getFileName();
         etiquetaLlave.setText(registro + SEPARADOR_DETALLE + almacen);
         botonRegistrarLlave.setDisable(sesion.tieneLlaveRegistrada());
+        botonGenerarAlmacen.setDisable(sesion.tieneLlaveRegistrada());
     }
 
     private boolean cerrarSesionRemota() {
