@@ -18,6 +18,7 @@ import securevault.comun.ContextoSesion;
 import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
 import securevault.comun.Mensaje;
+import securevault.comun.RegistroOperaciones;
 import securevault.comun.Rol;
 import securevault.comun.SaludoProxy;
 import securevault.comun.TransporteTramas;
@@ -79,8 +80,12 @@ public final class AccesoProxy {
                 TransporteTramas.escribir(socket.getOutputStream(), trama);
                 byte[] recibida = TransporteTramas.leer(
                         entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
-                return validarRespuesta(
-                        CanalCliente.abrirRespuesta(recibida, contexto));
+                Mensaje respuesta = CanalCliente.abrirRespuesta(
+                        recibida, contexto);
+                if (accion != AccionPermitida.LOGIN) {
+                    RegistroOperaciones.respuesta(accion, respuesta);
+                }
+                return validarRespuesta(respuesta);
             }
         } finally {
             peticion.limpiar();

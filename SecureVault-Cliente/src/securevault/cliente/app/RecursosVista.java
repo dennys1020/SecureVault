@@ -6,8 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-import javafx.scene.Scene;
-
 final class RecursosVista {
     private static final String BASE = "securevault/cliente/vista/";
 
@@ -29,12 +27,5 @@ final class RecursosVista {
             throw new IOException("No se encontró el recurso JavaFX " + BASE + nombre);
         }
         return empaquetado;
-    }
-
-    static void aplicarEstilos(Scene escena) throws IOException {
-        String css = buscar("css/securevault.css").toExternalForm();
-        if (!escena.getStylesheets().contains(css)) {
-            escena.getStylesheets().add(css);
-        }
     }
 }

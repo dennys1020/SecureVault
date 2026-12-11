@@ -64,6 +64,19 @@ servidor. Conserva los relojes sincronizados y guarda las llaves fuera de Git.
 Mantén `SV_LLAVE_BD` estable para poder leer los datos ya cifrados.
 
 
+## Registros de operación
+
+Cada aplicación crea una carpeta `logs` en su directorio de trabajo. Para usar
+otra ubicación, definan `SV_LOG_DIR` antes del arranque. Los archivos activos
+son `cliente-0.log`, `proxy-0.log` y `servidor-0.log`. Se mantienen hasta cinco
+archivos de aproximadamente 1 MiB por aplicación. Las fechas se registran en UTC.
+
+Los registros locales muestran errores de conexión, rechazos y resultados de
+inicio de sesión, registro de llaves, órdenes, decisiones, auditoría y cierre
+de sesión. La bitácora encadenada de seguridad se conserva en MySQL y se consulta
+desde el rol Auditor. Los archivos locales quedan fuera de Git.
+
+
 ## SecureVault-Cliente
 
 Para probar el inicio de sesión, inicia el servidor central y el proxy. Consigue el

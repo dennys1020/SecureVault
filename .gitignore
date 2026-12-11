@@ -21,3 +21,7 @@ entorno*.sh
 *.iml
 .vscode/
 .DS_Store
+
+logs/
+hs_err_pid*.log
+replay_pid*.log

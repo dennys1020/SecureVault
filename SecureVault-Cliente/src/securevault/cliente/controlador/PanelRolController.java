@@ -31,12 +31,14 @@ import javafx.stage.Stage;
 import securevault.cliente.app.NavegadorCliente;
 import securevault.cliente.componente.CampoSecreto;
 import securevault.cliente.componente.TecladoVirtual;
+import securevault.cliente.red.OperacionesCliente;
 import securevault.cliente.red.OperacionesCliente.Fila;
 import securevault.cliente.red.OperacionesCliente.OrdenRevisada;
-import securevault.cliente.red.OperacionesCliente;
 import securevault.cliente.red.SesionCliente;
+import securevault.comun.AccionPermitida;
 import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
+import securevault.comun.RegistroOperaciones;
 import securevault.comun.Rol;
 
 public final class PanelRolController {
@@ -104,10 +106,12 @@ public final class PanelRolController {
                     estado.setText("Indica la ruta y el alias del almacén.");
                 } else {
                     estado.setText("Almacén local seleccionado.");
+                    RegistroOperaciones.evento("CONFIGURAR_LLAVE", "EXITO");
                 }
                 mostrarEstadoLlave();
             } catch (IllegalArgumentException e) {
                 estado.setText("La ruta del almacén no es válida.");
+                RegistroOperaciones.error("CONFIGURAR_LLAVE", e);
             }
         }
     }
@@ -127,7 +131,7 @@ public final class PanelRolController {
             return;
         }
         char[] secreto = clave.consumir();
-        ejecutar(() -> {
+        ejecutar(AccionPermitida.REGISTRAR_LLAVE, () -> {
             operaciones.registrarLlave(almacen, alias, secreto);
             return "Llave pública registrada.";
         }, mensaje -> {
@@ -170,7 +174,8 @@ public final class PanelRolController {
         String importe = monto.getText().trim();
         String nombre = beneficiario.getText().trim();
         String concepto = descripcion.getText().trim();
-        ejecutar(() -> operaciones.crearOrden(importe, nombre, concepto,
+        ejecutar(AccionPermitida.CREAR_ORDEN, () -> operaciones.crearOrden(
+                importe, nombre, concepto,
                 documento, almacen, alias, secreto), id -> {
             filas.getItems().clear();
             detalle.clear();
@@ -182,7 +187,9 @@ public final class PanelRolController {
     private void listarOrdenes() {
         boolean pendientes = sesion.getRol() == Rol.AUTORIZADOR;
         limpiarFilas();
-        ejecutar(() -> operaciones.listarOrdenes(pendientes),
+        AccionPermitida accion = pendientes ? AccionPermitida.LISTAR_PENDIENTES
+                : AccionPermitida.LISTAR_MIS_ORDENES;
+        ejecutar(accion, () -> operaciones.listarOrdenes(pendientes),
                 this::mostrarFilas);
     }
 
@@ -194,13 +201,18 @@ public final class PanelRolController {
         if (seleccion == null) {
             return;
         }
-        ejecutar(() -> operaciones.revisarOrden(seleccion.getId()), orden -> {
+        ejecutar(AccionPermitida.OBTENER_ORDEN,
+                () -> operaciones.revisarOrden(seleccion.getId()), orden -> {
             ordenRevisada = orden;
             detalle.setText(orden.getDetalle());
             aprobar.setDisable(!orden.puedeDecidir());
             rechazar.setDisable(!orden.puedeDecidir());
             estado.setText(orden.puedeDecidir() ? "Orden lista para decidir."
                     : "La orden no reúne las condiciones para decidir.");
+            if (!orden.puedeDecidir()) {
+                RegistroOperaciones.aviso("REVISAR_ORDEN",
+                        "DECISION_NO_HABILITADA");
+            }
         });
     }
 
@@ -240,8 +252,8 @@ public final class PanelRolController {
         }
         char[] secreto = clave.consumir();
         char[] pin = teclado.consumir();
-        ejecutar(() -> operaciones.decidir(orden, aprobarOrden, almacen, alias,
-                secreto, pin), resultado -> {
+        ejecutar(AccionPermitida.DECIDIR_ORDEN, () -> operaciones.decidir(
+                orden, aprobarOrden, almacen, alias, secreto, pin), resultado -> {
             limpiarFilas();
             estado.setText("Decisión registrada: " + resultado + ".");
         });
@@ -251,13 +263,15 @@ public final class PanelRolController {
     private void listarBitacora() {
         int cantidad = limite.getValue();
         limpiarFilas();
-        ejecutar(() -> operaciones.listarBitacora(cantidad), this::mostrarFilas);
+        ejecutar(AccionPermitida.LISTAR_BITACORA,
+                () -> operaciones.listarBitacora(cantidad), this::mostrarFilas);
     }
 
     @FXML
     private void auditarBitacora() {
         limpiarFilas();
-        ejecutar(operaciones::auditarBitacora, resultado -> {
+        ejecutar(AccionPermitida.AUDITAR_BITACORA,
+                operaciones::auditarBitacora, resultado -> {
             detalle.setText(resultado);
             estado.setText("Verificación de bitácora completada.");
         });
@@ -265,11 +279,13 @@ public final class PanelRolController {
 
     @FXML
     private void cerrarSesion() {
-        ejecutar(() -> {
+        ejecutar(AccionPermitida.LOGOUT, () -> {
             try {
                 sesion.cerrarSesion();
                 return true;
             } catch (IOException | RuntimeException e) {
+                RegistroOperaciones.aviso("LOGOUT", "REVOCACION_NO_CONFIRMADA "
+                        + e.getClass().getSimpleName());
                 return false;
             }
         }, revocada -> {
@@ -282,6 +298,7 @@ public final class PanelRolController {
                     aviso.setText("Sesión local cerrada. Revocación sin confirmar.");
                 }
             } catch (IOException | RuntimeException e) {
+                RegistroOperaciones.error("ABRIR_ACCESO", e);
                 escenario.close();
             }
         });
@@ -348,7 +365,8 @@ public final class PanelRolController {
         registrarLlave.setDisable(sesion.tieneLlaveRegistrada());
     }
 
-    private <T> void ejecutar(Callable<T> accion, Consumer<T> alCompletar) {
+    private <T> void ejecutar(AccionPermitida operacion,
+                              Callable<T> accion, Consumer<T> alCompletar) {
         Task<T> tarea = new Task<T>() {
             @Override
             protected T call() throws Exception {
@@ -365,6 +383,7 @@ public final class PanelRolController {
         tarea.setOnFailed(evento -> {
             raiz.setDisable(false);
             Throwable error = tarea.getException();
+            RegistroOperaciones.error(operacion.name(), error);
             if (error instanceof ExcepcionValidacion
                     || error instanceof ExcepcionSeguridad) {
                 estado.setText(error.getMessage());
@@ -388,8 +407,6 @@ public final class PanelRolController {
         VBox contenido = new VBox(10, campos);
         contenido.setPrefWidth(440);
         dialogo.getDialogPane().setContent(contenido);
-        dialogo.getDialogPane().getStylesheets().setAll(
-                panel.getScene().getStylesheets());
         dialogo.getDialogPane().getButtonTypes().addAll(
                 ButtonType.OK, ButtonType.CANCEL);
         return dialogo;

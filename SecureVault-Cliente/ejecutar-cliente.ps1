@@ -14,12 +14,17 @@ Push-Location -LiteralPath $PSScriptRoot
 try {
     $salida = Join-Path $PSScriptRoot 'out'
     $recursos = Join-Path $PSScriptRoot 'resources'
-    New-Item -ItemType Directory -Force -Path $salida | Out-Null
+    $logs = Join-Path $PSScriptRoot 'logs'
+    New-Item -ItemType Directory -Force -Path $salida, $logs | Out-Null
     $fuentes = (Get-ChildItem -LiteralPath 'src', '../SecureVault-Comun/src' -Recurse -Filter '*.java').FullName
     & $compilador -encoding UTF-8 -d $salida $fuentes
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    & $java -cp "$recursos;$salida" securevault.cliente.app.ClienteApp
+    $opcionesJvm = @(
+        "-XX:ErrorFile=$(Join-Path $logs 'hs_err_pid%p.log')"
+        "-XX:ReplayDataFile=$(Join-Path $logs 'replay_pid%p.log')"
+    )
+    & $java @opcionesJvm -cp "$recursos;$salida" securevault.cliente.app.ClienteApp
     exit $LASTEXITCODE
 } finally {
     Pop-Location

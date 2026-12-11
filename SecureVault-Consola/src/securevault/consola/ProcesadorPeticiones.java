@@ -4,6 +4,7 @@ import securevault.comun.AccionPermitida;
 import securevault.comun.Mensaje;
 import securevault.comun.PeticionRecibida;
 import securevault.comun.ReceptorCliente;
+import securevault.comun.RegistroOperaciones;
 
 final class ProcesadorPeticiones {
 
@@ -18,10 +19,12 @@ final class ProcesadorPeticiones {
     byte[] procesar(byte[] trama, String ipCliente) {
         try (PeticionRecibida peticion = receptor.abrirPeticion(trama, System.currentTimeMillis())) {
             Mensaje mensaje = peticion.mensaje();
-            AccionPermitida.desdeNombre(mensaje.texto(Mensaje.CAMPO_ACCION));
+            AccionPermitida accion = AccionPermitida.desdeNombre(
+                    mensaje.texto(Mensaje.CAMPO_ACCION));
             mensaje.poner(Mensaje.CAMPO_IP_CLIENTE, ipCliente);
             Mensaje respuesta = reenviador.reenviar(mensaje);
             try {
+                RegistroOperaciones.respuesta(accion, respuesta);
                 return ReceptorCliente.sellarRespuesta(respuesta, peticion.contexto(), System.currentTimeMillis());
             } finally {
                 respuesta.limpiar();

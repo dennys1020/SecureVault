@@ -16,6 +16,7 @@ import securevault.cliente.red.AccesoProxy;
 import securevault.cliente.red.SesionCliente;
 import securevault.comun.ExcepcionSeguridad;
 import securevault.comun.ExcepcionValidacion;
+import securevault.comun.RegistroOperaciones;
 
 public final class AccesoController {
     @FXML
@@ -62,8 +63,11 @@ public final class AccesoController {
             try {
                 Stage escenario = (Stage) botonAcceso.getScene().getWindow();
                 NavegadorCliente.mostrarRol(escenario, acceso.getValue());
+                RegistroOperaciones.evento("LOGIN", "EXITO "
+                        + acceso.getValue().getRol().name());
             } catch (IOException | RuntimeException e) {
                 acceso.getValue().close();
+                RegistroOperaciones.error("ABRIR_VISTA", e);
                 estadoAcceso.setText(
                         "Acceso validado. No se pudo abrir la pantalla.");
             }
@@ -74,11 +78,15 @@ public final class AccesoController {
             Throwable error = acceso.getException();
             if (error instanceof ExcepcionValidacion
                     || error instanceof ExcepcionSeguridad) {
+                RegistroOperaciones.aviso("LOGIN",
+                        "RECHAZO " + error.getClass().getSimpleName());
                 estadoAcceso.setText(error.getMessage());
             } else if (error instanceof IOException) {
+                RegistroOperaciones.error("LOGIN", error);
                 estadoAcceso.setText(
                         "No se pudo comunicar con el proxy de SecureVault.");
             } else {
+                RegistroOperaciones.error("LOGIN", error);
                 estadoAcceso.setText(
                         "No se pudo procesar el inicio de sesión.");
             }

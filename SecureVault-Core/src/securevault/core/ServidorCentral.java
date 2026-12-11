@@ -1,6 +1,7 @@
 package securevault.core;
 
 import securevault.comun.CanalSeguroProxy;
+import securevault.comun.RegistroOperaciones;
 
 import securevault.core.datos.BitacoraSeguridad;
 import securevault.core.datos.ConexionBD;
@@ -35,6 +36,16 @@ public final class ServidorCentral {
     }
 
     public static void main(String[] argumentos) throws Exception {
+        RegistroOperaciones.iniciar("servidor");
+        try {
+            ejecutar();
+        } catch (Exception e) {
+            RegistroOperaciones.error("ARRANQUE_SERVIDOR", e);
+            throw e;
+        }
+    }
+
+    private static void ejecutar() throws Exception {
         Configuracion configuracion = Configuracion.desdeEntorno();
         ConexionBD bd = new ConexionBD(configuracion.urlBd(), configuracion.usuarioBd(), configuracion.contrasenaBd());
 
@@ -59,10 +70,13 @@ public final class ServidorCentral {
         InetAddress ipProxy = InetAddress.getByName(configuracion.ipProxy());
         try (ServerSocket servidor = new ServerSocket(configuracion.puerto(), CONEXIONES_EN_ESPERA,
                 InetAddress.getByName(configuracion.host()))) {
+            RegistroOperaciones.evento("INICIO_SERVIDOR", "ESCUCHANDO");
             System.out.println("SecureVault-Core escuchando en " + configuracion.host() + ":" + configuracion.puerto());
             while (true) {
                 Socket socket = servidor.accept();
                 if (!ipProxy.equals(socket.getInetAddress())) {
+                    RegistroOperaciones.aviso("CONEXION_SERVIDOR",
+                            "ORIGEN_NO_PERMITIDO");
                     bitacora.registrarSinFallar(null, "-", "CONEXION_RECHAZADA", BitacoraSeguridad.RECHAZO,
                             "socket desde una IP que no es la del proxy", socket.getInetAddress().getHostAddress());
                     cerrar(socket);

@@ -1,6 +1,7 @@
 package securevault.core.datos;
 
 import securevault.comun.Cripto;
+import securevault.comun.RegistroOperaciones;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -72,6 +73,7 @@ public final class BitacoraSeguridad {
         try {
             registrar(idUsuario, usuario, accion, resultado, detalle, ip);
         } catch (SQLException | RuntimeException e) {
+            RegistroOperaciones.error("ESCRIBIR_BITACORA", e);
             System.err.println("No se pudo escribir en la bitácora: " + e.getClass().getSimpleName());
         }
     }

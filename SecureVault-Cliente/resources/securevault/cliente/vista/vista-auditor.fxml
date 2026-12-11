@@ -2,6 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import securevault.cliente.componente.BotonConResalte?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Spinner?>
@@ -14,12 +15,12 @@
 <BorderPane xmlns="http://javafx.com/javafx/8.0.202"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="securevault.cliente.controlador.PanelRolController"
-            styleClass="fondo">
+            style="-fx-background-color: #101614;">
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="barra-superior">
-            <Label text="SECUREVAULT" styleClass="marca" />
-            <Label text="AUDITOR" styleClass="insignia" />
-            <Label fx:id="usuario" styleClass="insignia" />
+        <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-background-color: #17232d; -fx-padding: 14 22 14 22;">
+            <Label text="SECUREVAULT" style="-fx-text-fill: #f4f7fa; -fx-font-size: 18px; -fx-font-weight: bold;" />
+            <Label text="AUDITOR" style="-fx-background-color: #243746; -fx-text-fill: #c8d5df; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
+            <Label fx:id="usuario" style="-fx-background-color: #243746; -fx-text-fill: #c8d5df; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
             <Region HBox.hgrow="ALWAYS" />
             <Button id="configurarLlave" text="Usar almacén PKCS12" onAction="#configurarLlave" />
             <Button fx:id="registrarLlave" text="Registrar llave pública" onAction="#registrarLlave" />
@@ -27,12 +28,12 @@
         </HBox>
     </top>
     <center>
-        <VBox fx:id="panel" spacing="14.0" styleClass="panel-principal">
+        <VBox fx:id="panel" spacing="14.0" style="-fx-background-color: #18242f; -fx-padding: 24; -fx-background-radius: 12; -fx-border-color: #2d414f; -fx-border-radius: 12;">
             <BorderPane.margin><Insets top="18" right="24" bottom="24" left="24" /></BorderPane.margin>
-            <Label text="Auditoría de seguridad" styleClass="titulo" />
-            <Label fx:id="llave" styleClass="texto-secundario" />
+            <Label text="Auditoría de seguridad" style="-fx-text-fill: #f4f7fa; -fx-font-size: 24px; -fx-font-weight: bold;" />
+            <Label fx:id="llave" style="-fx-text-fill: #a8b7c4; -fx-font-size: 13px;" />
             <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <Button id="consultarBitacora" text="Consultar bitácora" onAction="#listarBitacora" styleClass="boton-principal" />
+                <BotonConResalte id="consultarBitacora" text="Consultar bitácora" onAction="#listarBitacora" style="-fx-background-color: #315740; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" colorResalte="#254733" />
                 <Button id="auditarBitacora" text="Verificar integridad" onAction="#auditarBitacora" />
                 <Spinner fx:id="limite" prefWidth="90.0" accessibleText="Máximo de registros" />
             </HBox>
@@ -40,7 +41,7 @@
                 <ListView fx:id="filas" prefWidth="320.0" />
                 <TextArea fx:id="detalle" editable="false" wrapText="true" HBox.hgrow="ALWAYS" />
             </HBox>
-            <Label fx:id="estado" styleClass="aviso" maxWidth="Infinity" wrapText="true" />
+            <Label fx:id="estado" style="-fx-background-color: #243746; -fx-text-fill: #d0dce5; -fx-padding: 12; -fx-background-radius: 8;" maxWidth="Infinity" wrapText="true" />
         </VBox>
     </center>
 </BorderPane>

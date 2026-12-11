@@ -27,7 +27,6 @@ public final class NavegadorCliente {
         controlador.iniciar(sesion);
         Scene escena = new Scene(raiz, escenario.getWidth(),
                 escenario.getHeight());
-        RecursosVista.aplicarEstilos(escena);
         escenario.setTitle("SecureVault | " + rol.name().charAt(0) + nombre.substring(1));
         escenario.setScene(escena);
         escenario.setOnHidden(evento -> controlador.liberarSesion());
@@ -37,7 +36,6 @@ public final class NavegadorCliente {
     public static void mostrarAcceso(Stage escenario) throws IOException {
         Parent raiz = FXMLLoader.load(RecursosVista.buscar("acceso.fxml"));
         Scene escena = new Scene(raiz, 1040, 680);
-        RecursosVista.aplicarEstilos(escena);
         escenario.setOnHidden(null);
         escenario.setTitle("SecureVault | Cliente seguro");
         escenario.setMinWidth(900);

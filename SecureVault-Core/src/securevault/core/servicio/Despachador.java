@@ -1,13 +1,5 @@
 package securevault.core.servicio;
 
-import securevault.comun.AccionPermitida;
-import securevault.comun.Mensaje;
-import securevault.comun.ExcepcionSeguridad;
-import securevault.comun.ExcepcionValidacion;
-
-import securevault.core.datos.BitacoraSeguridad;
-import securevault.comun.Rol;
-
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -15,6 +7,14 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import securevault.comun.AccionPermitida;
+import securevault.comun.ExcepcionSeguridad;
+import securevault.comun.ExcepcionValidacion;
+import securevault.comun.Mensaje;
+import securevault.comun.RegistroOperaciones;
+import securevault.comun.Rol;
+import securevault.core.datos.BitacoraSeguridad;
 
 public final class Despachador {
 
@@ -60,7 +60,9 @@ public final class Despachador {
             AccionPermitida solicitada = AccionPermitida.desdeNombre(peticion.texto(Mensaje.CAMPO_ACCION));
             accion = solicitada.name();
             if (solicitada == AccionPermitida.LOGIN) {
-                return autenticacion.iniciarSesion(peticion, ip);
+                Mensaje respuesta = autenticacion.iniciarSesion(peticion, ip);
+                RegistroOperaciones.respuesta(solicitada, respuesta);
+                return respuesta;
             }
             Set<Rol> permitidos = PERMISOS.get(solicitada);
             sesion = autenticacion.validarToken(peticion.texto("token"), ip);
@@ -68,14 +70,19 @@ public final class Despachador {
                 throw new ExcepcionSeguridad("No tiene permiso para esta acción",
                         "el rol " + sesion.rol() + " intentó " + accion);
             }
-            return enrutar(solicitada, sesion, peticion);
+            Mensaje respuesta = enrutar(solicitada, sesion, peticion);
+            RegistroOperaciones.respuesta(solicitada, respuesta);
+            return respuesta;
         } catch (ExcepcionValidacion e) {
+            RegistroOperaciones.aviso(accion, "RECHAZO");
             registrarRechazo(sesion, peticion, accion, BitacoraSeguridad.RECHAZO, e.getMessage(), ip);
             return Mensaje.error(e.getMessage());
         } catch (ExcepcionSeguridad e) {
+            RegistroOperaciones.aviso(accion, "RECHAZO");
             registrarRechazo(sesion, peticion, accion, BitacoraSeguridad.RECHAZO, e.getDetalleInterno(), ip);
             return Mensaje.error(e.getMessage());
         } catch (SQLException | RuntimeException e) {
+            RegistroOperaciones.error(accion, e);
             System.err.println("Error interno en " + accion + ": " + e.getClass().getName());
             registrarRechazo(sesion, peticion, accion, BitacoraSeguridad.FALLO,
                     "error interno " + e.getClass().getSimpleName(), ip);
