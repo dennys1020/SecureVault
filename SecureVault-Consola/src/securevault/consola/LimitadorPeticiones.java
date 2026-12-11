@@ -6,47 +6,49 @@ import java.util.concurrent.ConcurrentHashMap;
 final class LimitadorPeticiones {
 
     private static final double MILISEGUNDOS_POR_SEGUNDO = 1000.0;
-    private static final double FICHAS_POR_PETICION = 1.0;
+    private static final double TOKENS_POR_PETICION = 1.0;
     private static final int CUBETAS_ANTES_DE_PURGAR = 10_000;
-    private static final long INACTIVIDAD_PARA_PURGAR_MS = 60 * 1000L;
+    private static final long MILISEGUNDOS_INACTIVIDAD_PARA_PURGAR = 60 * 1000L;
 
-    private final double fichasPorMilisegundo;
+    private final double tokensPorMilisegundo;
     private final double rafagaMaxima;
-    private final Map<String, Cubeta> cubetas = new ConcurrentHashMap<>();
+    private final Map<String, CubetaTokens> cubetasPorIp = new ConcurrentHashMap<>();
 
     LimitadorPeticiones(int peticionesPorSegundo, int rafagaMaxima) {
-        this.fichasPorMilisegundo = peticionesPorSegundo / MILISEGUNDOS_POR_SEGUNDO;
+        this.tokensPorMilisegundo = peticionesPorSegundo / MILISEGUNDOS_POR_SEGUNDO;
         this.rafagaMaxima = rafagaMaxima;
     }
 
-    boolean permitir(String ip, long ahora) {
-        if (cubetas.size() > CUBETAS_ANTES_DE_PURGAR) {
-            cubetas.values().removeIf(cubeta -> cubeta.inactivaDesde(ahora - INACTIVIDAD_PARA_PURGAR_MS));
+    boolean intentarAdquirir(String direccionIp, long ahora) {
+        if (cubetasPorIp.size() > CUBETAS_ANTES_DE_PURGAR) {
+            cubetasPorIp.values()
+                    .removeIf(cubeta -> cubeta.estaInactivoDesde(ahora - MILISEGUNDOS_INACTIVIDAD_PARA_PURGAR));
         }
-        return cubetas.computeIfAbsent(ip, nueva -> new Cubeta(ahora)).consumir(ahora);
+        return cubetasPorIp.computeIfAbsent(direccionIp, nuevaDireccionIp -> new CubetaTokens(ahora))
+                .intentarConsumir(ahora);
     }
 
-    private final class Cubeta {
+    private final class CubetaTokens {
 
-        private double fichas;
+        private double tokens;
         private long ultimaRecarga;
 
-        Cubeta(long ahora) {
-            this.fichas = rafagaMaxima;
+        CubetaTokens(long ahora) {
+            this.tokens = rafagaMaxima;
             this.ultimaRecarga = ahora;
         }
 
-        synchronized boolean consumir(long ahora) {
-            fichas = Math.min(rafagaMaxima, fichas + (ahora - ultimaRecarga) * fichasPorMilisegundo);
+        synchronized boolean intentarConsumir(long ahora) {
+            tokens = Math.min(rafagaMaxima, tokens + (ahora - ultimaRecarga) * tokensPorMilisegundo);
             ultimaRecarga = ahora;
-            boolean hayFicha = fichas >= FICHAS_POR_PETICION;
-            if (hayFicha) {
-                fichas -= FICHAS_POR_PETICION;
+            boolean tieneToken = tokens >= TOKENS_POR_PETICION;
+            if (tieneToken) {
+                tokens -= TOKENS_POR_PETICION;
             }
-            return hayFicha;
+            return tieneToken;
         }
 
-        synchronized boolean inactivaDesde(long limite) {
+        synchronized boolean estaInactivoDesde(long limite) {
             return ultimaRecarga < limite;
         }
     }

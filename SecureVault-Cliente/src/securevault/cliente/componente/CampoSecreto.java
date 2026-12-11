@@ -7,107 +7,120 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
 public final class CampoSecreto extends TextField {
+
     private static final int CAPACIDAD_MAXIMA = 128;
+    private static final int LONGITUD_MINIMA = 1;
+    private static final int LONGITUD_VACIA = 0;
+    private static final int PRIMER_CARACTER = 0;
+    private static final char CARACTER_NULO = '\0';
+    private static final char CARACTER_MASCARA = '•';
+    private static final char PRIMER_DIGITO = '0';
+    private static final char ULTIMO_DIGITO = '9';
+    private static final String INDICACION_PREDETERMINADA = "Contraseña";
+    private static final String LONGITUD_MAXIMA_INVALIDA = "longitudMaxima fuera del rango permitido";
+
     private final char[] secreto = new char[CAPACIDAD_MAXIMA];
     private int longitud;
-    private int maxLength = CAPACIDAD_MAXIMA;
-    private boolean soloTecladoVirtual;
+    private int longitudMaxima = CAPACIDAD_MAXIMA;
+    private boolean esSoloTecladoVirtual;
 
     public CampoSecreto() {
         setEditable(false);
-        setPromptText("Contraseña");
-        addEventFilter(KeyEvent.KEY_TYPED, this::capturar);
-        addEventFilter(KeyEvent.KEY_PRESSED, this::editar);
+        setPromptText(INDICACION_PREDETERMINADA);
+        addEventFilter(KeyEvent.KEY_TYPED, this::capturarTecla);
+        addEventFilter(KeyEvent.KEY_PRESSED, this::atenderTeclaEdicion);
     }
 
-    private void capturar(KeyEvent evento) {
-        String caracter = evento.getCharacter();
-        if (caracter != null && !caracter.isEmpty()) {
-            ingresarCaracter(caracter.charAt(0));
-        }
-        evento.consume();
-    }
-
-    private void editar(KeyEvent evento) {
-        KeyCode tecla = evento.getCode();
-        if (tecla == KeyCode.BACK_SPACE || tecla == KeyCode.DELETE) {
-            if (!soloTecladoVirtual) {
-                borrarUltimo();
-            }
-            evento.consume();
-        } else if (evento.isControlDown() && tecla == KeyCode.V) {
-            evento.consume();
-        }
-    }
-
-    private void agregar(char valor) {
-        if (longitud < maxLength) {
-            secreto[longitud++] = valor;
-            mostrarMascara();
-        }
-    }
-
-    public void ingresarCaracter(char caracter) {
-        if (!soloTecladoVirtual && !Character.isISOControl(caracter)) {
+    public void escribirCaracter(char caracter) {
+        if (!esSoloTecladoVirtual && !Character.isISOControl(caracter)) {
             agregar(caracter);
         }
     }
 
-    public void ingresarDigito(char digito) {
-        if (soloTecladoVirtual && digito >= '0' && digito <= '9') {
+    public void escribirDigito(char digito) {
+        boolean esDigito = digito >= PRIMER_DIGITO && digito <= ULTIMO_DIGITO;
+        if (esSoloTecladoVirtual && esDigito) {
             agregar(digito);
         }
     }
 
     public void borrarUltimo() {
-        if (longitud > 0) {
-            secreto[--longitud] = '\0';
+        if (longitud > LONGITUD_VACIA) {
+            secreto[--longitud] = CARACTER_NULO;
+            mostrarMascara();
+        }
+    }
+
+    public void setLongitudMaxima(int longitudMaxima) {
+        if (longitudMaxima < LONGITUD_MINIMA || longitudMaxima > secreto.length) {
+            throw new IllegalArgumentException(LONGITUD_MAXIMA_INVALIDA);
+        }
+        this.longitudMaxima = longitudMaxima;
+        if (longitud > longitudMaxima) {
+            Arrays.fill(secreto, longitudMaxima, longitud, CARACTER_NULO);
+            longitud = longitudMaxima;
+            mostrarMascara();
+        }
+    }
+
+    public void usarSoloTecladoVirtual() {
+        esSoloTecladoVirtual = true;
+        setFocusTraversable(false);
+    }
+
+    public int getLongitud() {
+        return longitud;
+    }
+
+    public boolean estaVacio() {
+        return longitud == LONGITUD_VACIA;
+    }
+
+    public char[] consumir() {
+        char[] copia = Arrays.copyOf(secreto, longitud);
+        limpiarSecreto();
+        return copia;
+    }
+
+    public void limpiarSecreto() {
+        Arrays.fill(secreto, CARACTER_NULO);
+        longitud = LONGITUD_VACIA;
+        clear();
+    }
+
+    private void capturarTecla(KeyEvent evento) {
+        String textoTecleado = evento.getCharacter();
+        if (textoTecleado != null && !textoTecleado.isEmpty()) {
+            escribirCaracter(textoTecleado.charAt(PRIMER_CARACTER));
+        }
+        evento.consume();
+    }
+
+    private void atenderTeclaEdicion(KeyEvent evento) {
+        KeyCode codigoTecla = evento.getCode();
+        boolean esTeclaBorrar = codigoTecla == KeyCode.BACK_SPACE || codigoTecla == KeyCode.DELETE;
+        if (esTeclaBorrar) {
+            if (!esSoloTecladoVirtual) {
+                borrarUltimo();
+            }
+            evento.consume();
+        } else if (evento.isControlDown() && codigoTecla == KeyCode.V) {
+            evento.consume();
+        }
+    }
+
+    private void agregar(char valor) {
+        if (longitud < longitudMaxima) {
+            secreto[longitud++] = valor;
             mostrarMascara();
         }
     }
 
     private void mostrarMascara() {
         char[] mascara = new char[longitud];
-        Arrays.fill(mascara, '\u2022');
+        Arrays.fill(mascara, CARACTER_MASCARA);
         setText(new String(mascara));
-        Arrays.fill(mascara, '\0');
+        Arrays.fill(mascara, CARACTER_NULO);
         positionCaret(longitud);
-    }
-
-    public void setMaxLength(int maxLength) {
-        if (maxLength < 1 || maxLength > secreto.length) {
-            throw new IllegalArgumentException("maxLength fuera del rango permitido");
-        }
-        this.maxLength = maxLength;
-        if (longitud > maxLength) {
-            Arrays.fill(secreto, maxLength, longitud, '\0');
-            longitud = maxLength;
-            mostrarMascara();
-        }
-    }
-
-    public void usarSoloTecladoVirtual() {
-        soloTecladoVirtual = true;
-        setFocusTraversable(false);
-    }
-
-    public int longitud() {
-        return longitud;
-    }
-
-    public boolean estaVacio() {
-        return longitud == 0;
-    }
-
-    public char[] consumir() {
-        char[] copia = Arrays.copyOf(secreto, longitud);
-        limpiar();
-        return copia;
-    }
-
-    public void limpiar() {
-        Arrays.fill(secreto, '\0');
-        longitud = 0;
-        clear();
     }
 }

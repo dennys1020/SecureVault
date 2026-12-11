@@ -24,7 +24,7 @@ try {
         "-XX:ErrorFile=$(Join-Path $logs 'hs_err_pid%p.log')"
         "-XX:ReplayDataFile=$(Join-Path $logs 'replay_pid%p.log')"
     )
-    & $java @opcionesJvm -cp "$recursos;$salida" securevault.cliente.app.ClienteApp
+    & $java @opcionesJvm -cp "$recursos;$salida" securevault.cliente.aplicacion.ClienteAplicacion
     exit $LASTEXITCODE
 } finally {
     Pop-Location

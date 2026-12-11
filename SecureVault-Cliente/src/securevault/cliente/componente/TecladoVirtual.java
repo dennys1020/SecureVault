@@ -2,7 +2,6 @@ package securevault.cliente.componente;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URL;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -11,47 +10,52 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 
 public final class TecladoVirtual extends VBox {
-    private static final int LONGITUD_PIN = 6;
 
-    @FXML
-    private CampoSecreto pin;
+    private static final String RUTA_VISTA = "/securevault/cliente/vista/TecladoVirtual.fxml";
+    private static final int LONGITUD_PIN = 6;
+    private static final int PRIMER_CARACTER = 0;
+    private static final String TECLADO_NO_CARGADO = "No se pudo cargar el teclado";
+
+    @FXML private CampoSecreto campoSecretoPin;
 
     public TecladoVirtual() {
-        URL recurso = TecladoVirtual.class.getResource(
-                "/securevault/cliente/vista/teclado-virtual.fxml");
-        FXMLLoader cargador = new FXMLLoader(recurso);
+        FXMLLoader cargador = new FXMLLoader(TecladoVirtual.class.getResource(RUTA_VISTA));
         cargador.setRoot(this);
         cargador.setController(this);
         try {
             cargador.load();
         } catch (IOException e) {
-            throw new UncheckedIOException("No se pudo cargar el teclado", e);
+            throw new UncheckedIOException(TECLADO_NO_CARGADO, e);
         }
-        pin.setMaxLength(LONGITUD_PIN);
-        pin.usarSoloTecladoVirtual();
+        campoSecretoPin.setLongitudMaxima(LONGITUD_PIN);
+        campoSecretoPin.usarSoloTecladoVirtual();
     }
 
     public boolean estaCompleto() {
-        return pin.longitud() == LONGITUD_PIN;
+        return campoSecretoPin.getLongitud() == LONGITUD_PIN;
     }
 
     public char[] consumir() {
-        return pin.consumir();
+        return campoSecretoPin.consumir();
+    }
+
+    public void limpiarPin() {
+        campoSecretoPin.limpiarSecreto();
     }
 
     @FXML
-    public void limpiar() {
-        pin.limpiar();
+    private void manejarDigito(ActionEvent evento) {
+        Button botonDigito = (Button) evento.getSource();
+        campoSecretoPin.escribirDigito(botonDigito.getText().charAt(PRIMER_CARACTER));
     }
 
     @FXML
-    private void ingresar(ActionEvent evento) {
-        Button boton = (Button) evento.getSource();
-        pin.ingresarDigito(boton.getText().charAt(0));
+    private void manejarBorrar() {
+        campoSecretoPin.borrarUltimo();
     }
 
     @FXML
-    private void borrar() {
-        pin.borrarUltimo();
+    private void manejarLimpiar() {
+        limpiarPin();
     }
 }

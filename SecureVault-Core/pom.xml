@@ -11,7 +11,7 @@
     <artifactId>securevault-core</artifactId>
 
     <properties>
-        <securevault.mainClass>securevault.core.ServidorCentral</securevault.mainClass>
+        <securevault.mainClass>securevault.nucleo.ServidorCentral</securevault.mainClass>
     </properties>
 
     <dependencies>

@@ -6,35 +6,36 @@ import java.util.regex.Pattern;
 
 public final class Monto {
 
-    private static final Pattern FORMATO =
-            Pattern.compile("^\\d{1,8}(\\.\\d{1,2})?$");
-    private static final BigDecimal MAXIMO = new BigDecimal("10000000.00");
+    private static final Pattern FORMATO_MONTO = Pattern.compile("^\\d{1,8}(\\.\\d{1,2})?$");
+    private static final BigDecimal VALOR_MAXIMO = new BigDecimal("10000000.00");
+    private static final int DECIMALES = 2;
+    private static final int SIGNO_CERO = 0;
+    private static final String MONTO_INVALIDO = "Monto inválido";
+    private static final String MONTO_FUERA_DE_RANGO = "El monto debe ser mayor a 0 y no mayor a 10,000,000.00";
 
     private final BigDecimal valor;
 
     public Monto(String texto) {
-        if (texto == null || !FORMATO.matcher(texto).matches()) {
-            throw new ExcepcionValidacion("Monto inválido");
+        if (texto == null || !FORMATO_MONTO.matcher(texto).matches()) {
+            throw new ValidacionExcepcion(MONTO_INVALIDO);
         }
-        BigDecimal leido = new BigDecimal(texto)
-                .setScale(2, RoundingMode.UNNECESSARY);
-        if (leido.signum() <= 0 || leido.compareTo(MAXIMO) > 0) {
-            throw new ExcepcionValidacion(
-                    "El monto debe ser mayor a 0 y no mayor a 10,000,000.00");
+        BigDecimal valorInterpretado = new BigDecimal(texto).setScale(DECIMALES, RoundingMode.UNNECESSARY);
+        boolean esPositivo = valorInterpretado.signum() > SIGNO_CERO;
+        if (!esPositivo || valorInterpretado.compareTo(VALOR_MAXIMO) > 0) {
+            throw new ValidacionExcepcion(MONTO_FUERA_DE_RANGO);
         }
-        this.valor = leido;
+        this.valor = valorInterpretado;
     }
 
-    public static Monto desdeBaseDeDatos(BigDecimal almacenado) {
-        return new Monto(almacenado.setScale(2, RoundingMode.UNNECESSARY)
-                .toPlainString());
+    public static Monto desdeBaseDatos(BigDecimal valorAlmacenado) {
+        return new Monto(valorAlmacenado.setScale(DECIMALES, RoundingMode.UNNECESSARY).toPlainString());
     }
 
-    public BigDecimal valor() {
+    public BigDecimal getValor() {
         return valor;
     }
 
-    public String canonico() {
+    public String aTextoCanonico() {
         return valor.toPlainString();
     }
 }

@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 public final class ContextoSesion implements AutoCloseable {
 
-    private static final byte CERO = 0;
+    private static final byte BYTE_CERO = 0;
 
     private final byte[] llaveSesion;
     private final String nonce;
@@ -14,20 +14,20 @@ public final class ContextoSesion implements AutoCloseable {
         this.nonce = nonce;
     }
 
-    public static ContextoSesion nuevo() {
-        return new ContextoSesion(CifradoHibrido.generarLlaveSesion(), ControlRepeticion.nuevoNonce());
-    }
-
-    byte[] llaveSesion() {
-        return llaveSesion;
-    }
-
-    String nonce() {
-        return nonce;
+    public static ContextoSesion crearNuevo() {
+        return new ContextoSesion(CifradoHibridoComun.generarLlaveSesion(), RepeticionValidador.generarNonce());
     }
 
     @Override
     public void close() {
-        Arrays.fill(llaveSesion, CERO);
+        Arrays.fill(llaveSesion, BYTE_CERO);
+    }
+
+    byte[] getLlaveSesion() {
+        return llaveSesion;
+    }
+
+    String getNonce() {
+        return nonce;
     }
 }

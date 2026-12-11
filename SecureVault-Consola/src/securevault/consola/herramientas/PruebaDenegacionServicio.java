@@ -1,10 +1,5 @@
 package securevault.consola.herramientas;
 
-import securevault.comun.AccionPermitida;
-import securevault.comun.CanalCliente;
-import securevault.comun.Mensaje;
-import securevault.comun.TransporteTramas;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -12,137 +7,155 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import securevault.comun.AccionPermitida;
+import securevault.comun.CampoMensaje;
+import securevault.comun.CanalCliente;
+import securevault.comun.Mensaje;
+import securevault.comun.RegistroOperacionesComun;
+import securevault.comun.TransporteTramasComun;
 
 public final class PruebaDenegacionServicio {
 
+    private static final Logger REGISTRADOR = Logger.getLogger(PruebaDenegacionServicio.class.getName());
     private static final String PRUEBA_PETICIONES = "peticiones";
     private static final String PRUEBA_CONEXIONES = "conexiones";
-    private static final String PRUEBA_LENTA = "lenta";
-    private static final String USO = "Uso: PruebaDenegacionServicio peticiones | conexiones | lenta";
+    private static final String PRUEBA_TRAMA_LENTA = "lenta";
+    private static final String USO = "Uso: DenialOfServiceSimulator peticiones | conexiones | lenta";
     private static final String SIN_PRUEBA = "-";
     private static final int INDICE_PRUEBA = 0;
-    private static final int PETICIONES_DE_LA_INUNDACION = 30;
-    private static final int CONEXIONES_DE_LA_INUNDACION = 20;
-    private static final int ESPERA_DEL_SALUDO_MS = 2 * 1000;
+    private static final int CANTIDAD_PETICIONES_INUNDACION = 30;
+    private static final int CANTIDAD_CONEXIONES_INUNDACION = 20;
+    private static final int TIEMPO_SALUDO_MILISEGUNDOS = 2 * 1000;
     private static final int SEGUNDOS_MAXIMOS_TRAMA_LENTA = 30;
-    private static final int UN_SEGUNDO_MS = 1000;
+    private static final int UN_SEGUNDO_MILISEGUNDOS = 1000;
     private static final int FIN_DE_FLUJO = -1;
-    private static final int BYTE_DE_RELLENO = 'A';
-    private static final int UNA = 1;
-    private static final int NINGUNA = 0;
-    private static final String CAMPO_TOKEN = "token";
+    private static final int BYTE_RELLENO = 'A';
     private static final String TOKEN_FALSO = "token-de-prueba";
-    private static final String RESULTADO_PETICIONES = "Peticiones enviadas: %d | respondidas: %d | %s%n";
+    private static final String RESULTADO_PETICIONES = "Peticiones enviadas: {0} | respondidas: {1} | {2}";
     private static final String CONEXION_CORTADA = "el proxy cortó la conexión";
     private static final String CONEXION_SIGUIO_ABIERTA = "FALLA: la conexión nunca se cortó";
-    private static final String RESULTADO_CONEXIONES = "Conexiones intentadas: %d | aceptadas: %d | rechazadas: %d%n";
-    private static final String RESULTADO_LENTA = "Bytes enviados: %d en %d s | %s%n";
+    private static final String RESULTADO_CONEXIONES = "Conexiones intentadas: {0} | aceptadas: {1} | rechazadas: {2}";
+    private static final String RESULTADO_TRAMA_LENTA = "Bytes enviados: {0} en {0} s | {1}";
 
     private PruebaDenegacionServicio() {
     }
 
     public static void main(String[] argumentos) throws IOException {
-        String prueba = argumentos.length > INDICE_PRUEBA ? argumentos[INDICE_PRUEBA] : SIN_PRUEBA;
-        if (PRUEBA_PETICIONES.equals(prueba)) {
+        RegistroOperacionesComun.habilitarSalidaConsola();
+        String nombrePrueba = argumentos.length > INDICE_PRUEBA ? argumentos[INDICE_PRUEBA] : SIN_PRUEBA;
+        if (PRUEBA_PETICIONES.equals(nombrePrueba)) {
             inundarConPeticiones();
-        } else if (PRUEBA_CONEXIONES.equals(prueba)) {
+        } else if (PRUEBA_CONEXIONES.equals(nombrePrueba)) {
             abrirConexionesSimultaneas();
-        } else if (PRUEBA_LENTA.equals(prueba)) {
+        } else if (PRUEBA_TRAMA_LENTA.equals(nombrePrueba)) {
             enviarTramaLenta();
         } else {
-            System.out.println(USO);
+            REGISTRADOR.log(Level.INFO, USO);
         }
     }
 
     private static void inundarConPeticiones() throws IOException {
-        int respondidas = 0;
-        boolean abierta = true;
+        int cantidadEnviadas = 0;
+        int cantidadRespondidas = 0;
+        boolean estaAbierto = true;
         try (ClienteDePruebaProxy cliente = ClienteDePruebaProxy.conectar()) {
-            for (int enviada = 0; enviada < PETICIONES_DE_LA_INUNDACION && abierta; enviada++) {
-                abierta = enviarSinFallar(cliente);
-                respondidas += abierta ? UNA : NINGUNA;
+            while (cantidadEnviadas < CANTIDAD_PETICIONES_INUNDACION && estaAbierto) {
+                estaAbierto = enviarSinFallar(cliente);
+                cantidadEnviadas++;
+                if (estaAbierto) {
+                    cantidadRespondidas++;
+                }
             }
         }
-        System.out.printf(RESULTADO_PETICIONES, respondidas + (abierta ? NINGUNA : UNA), respondidas,
-                abierta ? CONEXION_SIGUIO_ABIERTA : CONEXION_CORTADA);
+        String resultadoFinal = estaAbierto ? CONEXION_SIGUIO_ABIERTA : CONEXION_CORTADA;
+        REGISTRADOR.log(Level.INFO, RESULTADO_PETICIONES,
+                new Object[] {cantidadEnviadas, cantidadRespondidas, resultadoFinal});
     }
 
     private static void abrirConexionesSimultaneas() throws IOException {
         List<Socket> sockets = new ArrayList<>();
-        int aceptadas = 0;
+        int cantidadAceptadas = 0;
         try {
-            for (int intento = 0; intento < CONEXIONES_DE_LA_INUNDACION; intento++) {
+            for (int intento = 0; intento < CANTIDAD_CONEXIONES_INUNDACION; intento++) {
                 Socket socket = ClienteDePruebaProxy.abrirSocket();
                 sockets.add(socket);
-                aceptadas += recibeSaludo(socket) ? UNA : NINGUNA;
+                if (recibeSaludo(socket)) {
+                    cantidadAceptadas++;
+                }
             }
         } finally {
             for (Socket socket : sockets) {
                 socket.close();
             }
         }
-        System.out.printf(RESULTADO_CONEXIONES, CONEXIONES_DE_LA_INUNDACION, aceptadas,
-                CONEXIONES_DE_LA_INUNDACION - aceptadas);
+        int cantidadRechazadas = CANTIDAD_CONEXIONES_INUNDACION - cantidadAceptadas;
+        REGISTRADOR.log(Level.INFO, RESULTADO_CONEXIONES,
+                new Object[] {CANTIDAD_CONEXIONES_INUNDACION, cantidadAceptadas, cantidadRechazadas});
     }
 
     private static void enviarTramaLenta() throws IOException {
-        int segundos = 0;
-        boolean abierta = true;
+        int segundosTranscurridos = 0;
+        boolean estaAbierto = true;
         try (Socket socket = ClienteDePruebaProxy.abrirSocket()) {
             InputStream entrada = socket.getInputStream();
             OutputStream salida = socket.getOutputStream();
-            TransporteTramas.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
-            socket.setSoTimeout(UN_SEGUNDO_MS);
-            while (abierta && segundos < SEGUNDOS_MAXIMOS_TRAMA_LENTA) {
-                abierta = enviarUnByte(salida) && sigueAbierta(entrada);
-                segundos++;
+            TransporteTramasComun.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
+            socket.setSoTimeout(UN_SEGUNDO_MILISEGUNDOS);
+            while (estaAbierto && segundosTranscurridos < SEGUNDOS_MAXIMOS_TRAMA_LENTA) {
+                estaAbierto = enviarUnByte(salida) && sigueAbierta(entrada);
+                segundosTranscurridos++;
             }
         }
-        System.out.printf(RESULTADO_LENTA, segundos, segundos, abierta ? CONEXION_SIGUIO_ABIERTA : CONEXION_CORTADA);
+        String resultadoFinal = estaAbierto ? CONEXION_SIGUIO_ABIERTA : CONEXION_CORTADA;
+        REGISTRADOR.log(Level.INFO, RESULTADO_TRAMA_LENTA, new Object[] {segundosTranscurridos, resultadoFinal});
     }
 
     private static boolean enviarSinFallar(ClienteDePruebaProxy cliente) {
-        boolean respondida = true;
+        boolean esRespondida = true;
         try {
-            Mensaje peticion = ClienteDePruebaProxy.peticion(AccionPermitida.LOGOUT).poner(CAMPO_TOKEN, TOKEN_FALSO);
+            Mensaje peticion = ClienteDePruebaProxy.construirPeticion(AccionPermitida.LOGOUT)
+                    .poner(CampoMensaje.TOKEN, TOKEN_FALSO);
             cliente.enviar(peticion);
         } catch (IOException e) {
-            respondida = false;
+            esRespondida = false;
         }
-        return respondida;
+        return esRespondida;
     }
 
     private static boolean recibeSaludo(Socket socket) throws IOException {
-        boolean recibido = true;
-        socket.setSoTimeout(ESPERA_DEL_SALUDO_MS);
+        boolean esRecibido = true;
+        socket.setSoTimeout(TIEMPO_SALUDO_MILISEGUNDOS);
         try {
-            TransporteTramas.leer(socket.getInputStream(), CanalCliente.TAMANO_MAXIMO_TRAMA);
+            TransporteTramasComun.leer(socket.getInputStream(), CanalCliente.TAMANO_MAXIMO_TRAMA);
         } catch (IOException e) {
-            recibido = false;
+            esRecibido = false;
         }
-        return recibido;
+        return esRecibido;
     }
 
     private static boolean enviarUnByte(OutputStream salida) {
-        boolean enviado = true;
+        boolean esEnviado = true;
         try {
-            salida.write(BYTE_DE_RELLENO);
+            salida.write(BYTE_RELLENO);
             salida.flush();
         } catch (IOException e) {
-            enviado = false;
+            esEnviado = false;
         }
-        return enviado;
+        return esEnviado;
     }
 
     private static boolean sigueAbierta(InputStream entrada) {
-        boolean abierta;
+        boolean estaAbierto;
         try {
-            abierta = entrada.read() != FIN_DE_FLUJO;
+            estaAbierto = entrada.read() != FIN_DE_FLUJO;
         } catch (SocketTimeoutException e) {
-            abierta = true;
+            estaAbierto = true;
         } catch (IOException e) {
-            abierta = false;
+            estaAbierto = false;
         }
-        return abierta;
+        return estaAbierto;
     }
 }

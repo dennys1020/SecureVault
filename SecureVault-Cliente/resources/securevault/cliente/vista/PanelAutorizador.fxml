@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import securevault.cliente.componente.BotonConResalte?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/8.0.202"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="securevault.cliente.controlador.PanelAutorizadorControlador"
+            style="-fx-background-color: #e8eff7;">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" style="-fx-background-color: #3d6a99; -fx-padding: 14 22 14 22;">
+            <Label text="SECUREVAULT" style="-fx-text-fill: #ffffff; -fx-font-size: 18px; -fx-font-weight: bold;" />
+            <Label text="AUTORIZADOR" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
+            <Label fx:id="etiquetaUsuario" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button text="Usar almacén PKCS12" onAction="#manejarConfigurarAlmacen" />
+            <Button fx:id="botonRegistrarLlave" text="Registrar llave pública" onAction="#manejarRegistrarLlave" />
+            <Button text="Cerrar sesión" onAction="#manejarCerrarSesion" />
+        </HBox>
+    </top>
+    <center>
+        <VBox fx:id="cajaVerticalPanel" spacing="14.0" style="-fx-background-color: #f7fafd; -fx-padding: 24; -fx-background-radius: 12; -fx-border-color: #c9d8e8; -fx-border-radius: 12;">
+            <BorderPane.margin><Insets top="18" right="24" bottom="24" left="24" /></BorderPane.margin>
+            <Label text="Autorización de transferencias" style="-fx-text-fill: #1f3a56; -fx-font-size: 24px; -fx-font-weight: bold;" />
+            <Label fx:id="etiquetaLlave" style="-fx-text-fill: #5b7189; -fx-font-size: 13px;" />
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <BotonConResalte text="Órdenes pendientes" onAction="#manejarListarOrdenes" style="-fx-background-color: #4a78a8; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" colorResalte="#3b6591" />
+                <Button fx:id="botonRevisar" text="Verificar firma" onAction="#manejarRevisarOrden" disable="true" />
+                <Button fx:id="botonAprobar" text="Aprobar" onAction="#manejarAprobarOrden" disable="true" />
+                <Button fx:id="botonRechazar" text="Rechazar" onAction="#manejarRechazarOrden" disable="true" />
+            </HBox>
+            <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+                <ListView fx:id="listaFilas" prefWidth="320.0" />
+                <TextArea fx:id="areaTextoDetalle" editable="false" wrapText="true" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <Label fx:id="etiquetaEstado" style="-fx-background-color: #dfe9f4; -fx-padding: 12; -fx-background-radius: 8;" maxWidth="Infinity" wrapText="true" />
+        </VBox>
+    </center>
+</BorderPane>
