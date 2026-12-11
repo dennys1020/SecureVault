@@ -1,41 +1,45 @@
 package securevault.consola;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 final class InterruptorCircuito {
 
+    private static final Logger REGISTRADOR = Logger.getLogger(InterruptorCircuito.class.getName());
     private static final int FALLOS_PARA_ABRIR = 5;
-    private static final long TIEMPO_ABIERTO_MS = 30 * 1000L;
+    private static final long MILISEGUNDOS_ABIERTO = 30 * 1000L;
     private static final int SIN_FALLOS = 0;
-    private static final String CIRCUITO_ABIERTO = "circuit breaker ABIERTO: el servidor falló ";
-    private static final String VECES_SEGUIDAS = " veces seguidas; se rechaza sin reenviar durante 30 s";
+    private static final String CIRCUITO_ABIERTO =
+            "circuit breaker ABIERTO: el servidor falló {0} veces seguidas; se rechaza sin reenviar durante 30 s";
     private static final String CIRCUITO_CERRADO = "circuit breaker CERRADO: el servidor volvió a responder";
 
-    private int fallosSeguidos = SIN_FALLOS;
+    private int fallosConsecutivos = SIN_FALLOS;
     private long abiertoHasta;
-    private boolean pruebaEnCurso;
+    private boolean esPruebaEnCurso;
 
-    synchronized boolean permitePaso(long ahora) {
-        boolean cerrado = fallosSeguidos < FALLOS_PARA_ABRIR;
-        boolean tocaPrueba = !cerrado && ahora >= abiertoHasta && !pruebaEnCurso;
-        if (tocaPrueba) {
-            pruebaEnCurso = true;
+    synchronized boolean permitePeticion(long ahora) {
+        boolean estaCerrado = fallosConsecutivos < FALLOS_PARA_ABRIR;
+        boolean esMomentoPrueba = !estaCerrado && ahora >= abiertoHasta && !esPruebaEnCurso;
+        if (esMomentoPrueba) {
+            esPruebaEnCurso = true;
         }
-        return cerrado || tocaPrueba;
+        return estaCerrado || esMomentoPrueba;
     }
 
-    synchronized void registrarExito() {
-        if (fallosSeguidos >= FALLOS_PARA_ABRIR) {
-            RegistroEventos.aviso(CIRCUITO_CERRADO);
+    synchronized void anotarExito() {
+        if (fallosConsecutivos >= FALLOS_PARA_ABRIR) {
+            REGISTRADOR.log(Level.WARNING, CIRCUITO_CERRADO);
         }
-        fallosSeguidos = SIN_FALLOS;
-        pruebaEnCurso = false;
+        fallosConsecutivos = SIN_FALLOS;
+        esPruebaEnCurso = false;
     }
 
-    synchronized void registrarFallo(long ahora) {
-        fallosSeguidos++;
-        pruebaEnCurso = false;
-        if (fallosSeguidos >= FALLOS_PARA_ABRIR) {
-            abiertoHasta = ahora + TIEMPO_ABIERTO_MS;
-            RegistroEventos.aviso(CIRCUITO_ABIERTO + fallosSeguidos + VECES_SEGUIDAS);
+    synchronized void anotarFallo(long ahora) {
+        fallosConsecutivos++;
+        esPruebaEnCurso = false;
+        if (fallosConsecutivos >= FALLOS_PARA_ABRIR) {
+            abiertoHasta = ahora + MILISEGUNDOS_ABIERTO;
+            REGISTRADOR.log(Level.WARNING, CIRCUITO_ABIERTO, fallosConsecutivos);
         }
     }
 }

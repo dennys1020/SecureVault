@@ -11,7 +11,7 @@
     <artifactId>securevault-cliente</artifactId>
 
     <properties>
-        <securevault.mainClass>securevault.cliente.app.ClienteApp</securevault.mainClass>
+        <securevault.mainClass>securevault.cliente.aplicacion.ClienteAplicacion</securevault.mainClass>
     </properties>
 
     <build>

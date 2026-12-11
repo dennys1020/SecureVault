@@ -2,7 +2,7 @@
 
 Responsable: B. Estado: **v2** (sábado 5 de diciembre; módulo común implementado el domingo 6). Cambios de la v2: certificado del proxy firmado por una CA propia, lista blanca de acciones, timeouts y circuit breaker, y manejo de secretos del proxy.
 
-Este documento fija lo que A necesita para programar el cliente de red del cliente JavaFX y lo que B implementa en el proxy (`SecureVault-Consola`). El tramo proxy ↔ servidor ya está definido por C en `securevault.core.red.CanalSeguroProxy` y no cambia.
+Este documento fija lo que A necesita para programar el cliente de red del cliente JavaFX y lo que B implementa en el proxy (`SecureVault-Consola`). El tramo proxy ↔ servidor ya está definido por C en `securevault.comun.CanalSeguroProxy` y no cambia.
 
 ## 1. Topología
 

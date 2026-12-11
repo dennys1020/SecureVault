@@ -164,11 +164,11 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 cd SecureVault-Core
 New-Item -ItemType Directory -Force out
 javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Path src, ..\SecureVault-Comun\src -Filter *.java).FullName
-java -cp "out;mysql-connector-j-8.4.0.jar" securevault.core.ServidorCentral
+java -cp "out;mysql-connector-j-8.4.0.jar" securevault.nucleo.ServidorCentral
 ```
 
-Pruebas sin BD: `java -cp out securevault.core.herramientas.PruebasSinBaseDeDatos`
-Cliente de prueba (hace de proxy + cliente): `java -cp "out;mysql-connector-j-8.4.0.jar" securevault.core.herramientas.ClienteDePrueba escenario | token-alterado | firma-alterada | hmac-alterado | auditar`
+Pruebas sin BD: `java -cp out securevault.nucleo.herramientas.PruebasSinBaseDeDatos`
+Cliente de prueba (hace de proxy + cliente): `java -cp "out;mysql-connector-j-8.4.0.jar" securevault.nucleo.herramientas.ClienteDePrueba escenario | token-alterado | firma-alterada | hmac-alterado | auditar`
 
 ### Protocolo (acordar con A y B)
 Trama proxy ↔ servidor, una línea por mensaje:

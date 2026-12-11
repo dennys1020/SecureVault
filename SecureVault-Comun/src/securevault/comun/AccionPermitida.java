@@ -5,33 +5,43 @@ import java.util.HashMap;
 import java.util.Map;
 
 public enum AccionPermitida {
-    LOGIN,
-    LOGOUT,
-    REGISTRAR_LLAVE,
-    CREAR_ORDEN,
-    LISTAR_MIS_ORDENES,
-    LISTAR_PENDIENTES,
-    OBTENER_ORDEN,
-    DECIDIR_ORDEN,
-    LISTAR_BITACORA,
-    AUDITAR_BITACORA;
+    LOGIN("LOGIN"),
+    LOGOUT("LOGOUT"),
+    REGISTRAR_LLAVE("REGISTRAR_LLAVE"),
+    CREAR_ORDEN("CREAR_ORDEN"),
+    LISTAR_MIS_ORDENES("LISTAR_MIS_ORDENES"),
+    LISTAR_PENDIENTES("LISTAR_PENDIENTES"),
+    OBTENER_ORDEN("OBTENER_ORDEN"),
+    DECIDIR_ORDEN("DECIDIR_ORDEN"),
+    LISTAR_BITACORA("LISTAR_BITACORA"),
+    AUDITAR_BITACORA("AUDITAR_BITACORA");
 
     private static final String ACCION_DESCONOCIDA = "Acción desconocida";
-    private static final Map<String, AccionPermitida> POR_NOMBRE;
+    private static final Map<String, AccionPermitida> ACCIONES_POR_CODIGO;
+
+    private final String codigo;
 
     static {
-        Map<String, AccionPermitida> porNombre = new HashMap<>();
+        Map<String, AccionPermitida> accionesPorCodigo = new HashMap<>();
         for (AccionPermitida accion : values()) {
-            porNombre.put(accion.name(), accion);
+            accionesPorCodigo.put(accion.codigo, accion);
         }
-        POR_NOMBRE = Collections.unmodifiableMap(porNombre);
+        ACCIONES_POR_CODIGO = Collections.unmodifiableMap(accionesPorCodigo);
     }
 
-    public static AccionPermitida desdeNombre(String nombre) {
-        AccionPermitida accion = POR_NOMBRE.get(nombre);
+    AccionPermitida(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public static AccionPermitida desdeCodigo(String codigo) {
+        AccionPermitida accion = ACCIONES_POR_CODIGO.get(codigo);
         if (accion == null) {
-            throw new ExcepcionValidacion(ACCION_DESCONOCIDA);
+            throw new ValidacionExcepcion(ACCION_DESCONOCIDA);
         }
         return accion;
+    }
+
+    public String getCodigo() {
+        return codigo;
     }
 }

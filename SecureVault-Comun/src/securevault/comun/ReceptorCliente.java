@@ -5,37 +5,37 @@ import java.security.PrivateKey;
 public final class ReceptorCliente {
 
     private final PrivateKey llavePrivadaProxy;
-    private final ControlRepeticion controlRepeticion = new ControlRepeticion();
+    private final RepeticionValidador repeticionValidador = new RepeticionValidador();
 
     public ReceptorCliente(PrivateKey llavePrivadaProxy) {
         this.llavePrivadaProxy = llavePrivadaProxy;
     }
 
     public PeticionRecibida abrirPeticion(byte[] trama, long ahora) {
-        String[] partes = FormatoTrama.separar(trama, FormatoTramaCliente.CAMPOS_PETICION,
-                FormatoTramaCliente.VERSION_PETICION);
-        controlRepeticion.verificar(partes[FormatoTramaCliente.INDICE_MARCA_TIEMPO],
-                partes[FormatoTramaCliente.INDICE_NONCE], ahora);
-        byte[] llaveSesion = CifradoHibrido.desenvolverLlave(llavePrivadaProxy,
-                Cripto.desdeB64(partes[FormatoTramaCliente.INDICE_LLAVE_ENVUELTA]));
-        ContextoSesion contexto = new ContextoSesion(llaveSesion, partes[FormatoTramaCliente.INDICE_NONCE]);
-        return new PeticionRecibida(descifrarCuerpo(partes, contexto), contexto);
+        String[] campos = FormatoTramaComun.dividir(trama, FormatoTramaClienteComun.CANTIDAD_CAMPOS_PETICION,
+                FormatoTramaClienteComun.VERSION_PETICION);
+        repeticionValidador.validar(campos[FormatoTramaClienteComun.INDICE_MARCA_TIEMPO],
+                campos[FormatoTramaClienteComun.INDICE_NONCE], ahora);
+        byte[] llaveSesion = CifradoHibridoComun.desenvolverLlave(llavePrivadaProxy,
+                CriptoComun.desdeBase64(campos[FormatoTramaClienteComun.INDICE_LLAVE_ENVUELTA]));
+        ContextoSesion contexto = new ContextoSesion(llaveSesion, campos[FormatoTramaClienteComun.INDICE_NONCE]);
+        return new PeticionRecibida(descifrarCuerpo(campos, contexto), contexto);
     }
 
     public static byte[] sellarRespuesta(Mensaje respuesta, ContextoSesion contexto, long ahora) {
         String marcaTiempo = Long.toString(ahora);
-        String encabezado = FormatoTramaCliente.encabezadoRespuesta(marcaTiempo, contexto.nonce());
-        String cuerpo = CuerpoCifrado.cifrar(contexto.llaveSesion(), respuesta, encabezado);
-        return FormatoTrama.unirEnBytes(FormatoTramaCliente.VERSION_RESPUESTA, marcaTiempo, cuerpo);
+        String encabezado = FormatoTramaClienteComun.construirEncabezadoRespuesta(marcaTiempo, contexto.getNonce());
+        String cuerpo = CuerpoCifradoComun.cifrar(contexto.getLlaveSesion(), respuesta, encabezado);
+        return FormatoTramaComun.unirComoBytes(FormatoTramaClienteComun.VERSION_RESPUESTA, marcaTiempo, cuerpo);
     }
 
-    private static Mensaje descifrarCuerpo(String[] partes, ContextoSesion contexto) {
-        String encabezado = FormatoTrama.unir(partes[FormatoTrama.INDICE_VERSION],
-                partes[FormatoTramaCliente.INDICE_MARCA_TIEMPO], partes[FormatoTramaCliente.INDICE_NONCE],
-                partes[FormatoTramaCliente.INDICE_LLAVE_ENVUELTA]);
+    private static Mensaje descifrarCuerpo(String[] campos, ContextoSesion contexto) {
+        String encabezado = FormatoTramaComun.unir(campos[FormatoTramaComun.INDICE_VERSION],
+                campos[FormatoTramaClienteComun.INDICE_MARCA_TIEMPO], campos[FormatoTramaClienteComun.INDICE_NONCE],
+                campos[FormatoTramaClienteComun.INDICE_LLAVE_ENVUELTA]);
         try {
-            return CuerpoCifrado.descifrar(contexto.llaveSesion(), partes[FormatoTramaCliente.INDICE_CUERPO_PETICION],
-                    encabezado);
+            return CuerpoCifradoComun.descifrar(contexto.getLlaveSesion(),
+                    campos[FormatoTramaClienteComun.INDICE_CUERPO_PETICION], encabezado);
         } catch (RuntimeException e) {
             contexto.close();
             throw e;

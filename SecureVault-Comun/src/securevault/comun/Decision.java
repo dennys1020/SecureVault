@@ -1,17 +1,31 @@
 package securevault.comun;
 
-
 public enum Decision {
-    APROBADA,
-    RECHAZADA;
+    APROBADA("APROBADA"),
+    RECHAZADA("RECHAZADA");
 
-    public static Decision desdeTexto(String texto) {
+    private static final String DECISION_INVALIDA = "La decisión debe ser APROBADA o RECHAZADA";
+
+    private final String codigo;
+
+    Decision(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public static Decision desdeCodigo(String codigo) {
+        Decision decisionEncontrada = null;
         for (Decision decision : values()) {
-            if (decision.name().equals(texto)) {
-                return decision;
+            if (decision.codigo.equals(codigo)) {
+                decisionEncontrada = decision;
             }
         }
-        throw new ExcepcionValidacion(
-                "La decisión debe ser APROBADA o RECHAZADA");
+        if (decisionEncontrada == null) {
+            throw new ValidacionExcepcion(DECISION_INVALIDA);
+        }
+        return decisionEncontrada;
+    }
+
+    public String getCodigo() {
+        return codigo;
     }
 }

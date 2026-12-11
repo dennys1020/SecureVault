@@ -1,15 +1,5 @@
 package securevault.consola.herramientas;
 
-import securevault.comun.AccionPermitida;
-import securevault.comun.CanalCliente;
-import securevault.comun.ContextoSesion;
-import securevault.comun.Mensaje;
-import securevault.comun.SaludoProxy;
-import securevault.comun.TransporteTramas;
-import securevault.comun.ValidadorCertificadoProxy;
-import securevault.comun.VariablesEntorno;
-import securevault.consola.ConfiguracionProxy;
-
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.EOFException;
@@ -20,129 +10,142 @@ import java.io.OutputStream;
 import java.net.Socket;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import securevault.comun.AccionPermitida;
+import securevault.comun.CampoMensaje;
+import securevault.comun.CanalCliente;
+import securevault.comun.CertificadoProxyValidador;
+import securevault.comun.ContextoSesion;
+import securevault.comun.Mensaje;
+import securevault.comun.RegistroOperacionesComun;
+import securevault.comun.SaludoProxyComun;
+import securevault.comun.TransporteTramasComun;
+import securevault.comun.VariablesEntornoComun;
+import securevault.consola.ConfiguracionProxy;
 
 public final class ClienteDePruebaProxy implements AutoCloseable {
 
+    private static final Logger REGISTRADOR = Logger.getLogger(ClienteDePruebaProxy.class.getName());
     private static final String PRUEBA_LOGIN = "login";
-    private static final String PRUEBA_ACCION_NO_PERMITIDA = "accion-no-permitida";
-    private static final String USO = "Uso: ClienteDePruebaProxy login <usuario> | accion-no-permitida";
+    private static final String PRUEBA_ACCION_PROHIBIDA = "accion-no-permitida";
+    private static final String USO = "Uso: ProxyTestClient login <usuario> | accion-no-permitida";
     private static final int INDICE_PRUEBA = 0;
     private static final int INDICE_USUARIO = 1;
-    private static final int ARGUMENTOS_DE_LOGIN = 2;
+    private static final int CANTIDAD_ARGUMENTOS_LOGIN = 2;
     private static final String VARIABLE_DIRECCION = "SV_PROXY_DIRECCION";
-    private static final String DIRECCION_POR_DEFECTO = "127.0.0.1";
+    private static final String DIRECCION_PREDETERMINADA = "127.0.0.1";
     private static final String VARIABLE_CERTIFICADO_CA = "SV_CA_CERTIFICADO";
     private static final String VARIABLE_CONTRASENA = "SV_PRUEBA_CONTRASENA";
     private static final String VARIABLE_PIN = "SV_PRUEBA_PIN";
-    private static final String CAMPO_USUARIO = "usuario";
-    private static final String CAMPO_CONTRASENA = "contrasena";
-    private static final String CAMPO_PIN = "pin";
-    private static final String CAMPO_TOKEN = "token";
-    private static final String CAMPO_ROL = "rol";
     private static final String SIN_VALOR = "-";
-    private static final String ACCION_INEXISTENTE = "BORRAR_TODO";
+    private static final String ACCION_DESCONOCIDA = "BORRAR_TODO";
     private static final String CERTIFICADO_VALIDO = "Certificado del proxy validado contra la CA";
-    private static final String RESPUESTA_LOGIN = "LOGIN: ";
-    private static final String RESPUESTA_LOGOUT = "LOGOUT: ";
-    private static final String SEPARADOR = " ";
-    private static final String PROXY_CERRO_LA_CONEXION =
+    private static final String RESPUESTA_LOGIN = "LOGIN: {0} {1}";
+    private static final String RESPUESTA_LOGOUT = "LOGOUT: {0} {1}";
+    private static final String PROXY_CERRO_CONEXION =
             "El proxy cerró la conexión sin responder (acción fuera de la lista blanca)";
-    private static final String PROXY_RESPONDIO =
-            "FALLA: el proxy reenvió una acción que no está en la lista blanca";
+    private static final String PROXY_RESPONDIO = "FALLA: el proxy reenvió una acción que no está en la lista blanca";
 
     private final Socket socket;
     private final InputStream entrada;
     private final OutputStream salida;
-    private final CanalCliente canal;
+    private CanalCliente canal;
 
-    private ClienteDePruebaProxy(Socket socket, InputStream entrada, OutputStream salida, CanalCliente canal) {
+    private ClienteDePruebaProxy(Socket socket) throws IOException {
         this.socket = socket;
-        this.entrada = entrada;
-        this.salida = salida;
-        this.canal = canal;
+        this.entrada = new BufferedInputStream(socket.getInputStream());
+        this.salida = new BufferedOutputStream(socket.getOutputStream());
     }
 
     public static void main(String[] argumentos) throws Exception {
-        String prueba = argumentos.length > INDICE_PRUEBA ? argumentos[INDICE_PRUEBA] : SIN_VALOR;
+        RegistroOperacionesComun.habilitarSalidaConsola();
+        String nombrePrueba = argumentos.length > INDICE_PRUEBA ? argumentos[INDICE_PRUEBA] : SIN_VALOR;
         try (ClienteDePruebaProxy cliente = conectar()) {
-            if (PRUEBA_LOGIN.equals(prueba) && argumentos.length == ARGUMENTOS_DE_LOGIN) {
+            if (PRUEBA_LOGIN.equals(nombrePrueba) && argumentos.length == CANTIDAD_ARGUMENTOS_LOGIN) {
                 cliente.iniciarYCerrarSesion(argumentos[INDICE_USUARIO]);
-            } else if (PRUEBA_ACCION_NO_PERMITIDA.equals(prueba)) {
-                cliente.enviarAccionNoPermitida();
+            } else if (PRUEBA_ACCION_PROHIBIDA.equals(nombrePrueba)) {
+                cliente.enviarAccionProhibida();
             } else {
-                System.out.println(USO);
+                REGISTRADOR.log(Level.INFO, USO);
             }
         }
     }
 
     static Socket abrirSocket() throws IOException {
-        return new Socket(VariablesEntorno.opcional(VARIABLE_DIRECCION, DIRECCION_POR_DEFECTO),
-                VariablesEntorno.enteroOpcional(ConfiguracionProxy.VARIABLE_PUERTO,
-                        ConfiguracionProxy.PUERTO_POR_DEFECTO));
+        String direccion = VariablesEntornoComun.getOpcional(VARIABLE_DIRECCION, DIRECCION_PREDETERMINADA);
+        int puerto = VariablesEntornoComun.getEnteroOpcional(ConfiguracionProxy.VARIABLE_PUERTO,
+                ConfiguracionProxy.PUERTO_PREDETERMINADO);
+        return new Socket(direccion, puerto);
     }
 
     static ClienteDePruebaProxy conectar() throws IOException {
         X509Certificate certificadoCa;
-        try (InputStream archivoCa = new FileInputStream(VariablesEntorno.requerida(VARIABLE_CERTIFICADO_CA))) {
-            certificadoCa = ValidadorCertificadoProxy.leerCertificado(archivoCa);
+        try (InputStream archivoCa =
+                new FileInputStream(VariablesEntornoComun.getRequerida(VARIABLE_CERTIFICADO_CA))) {
+            certificadoCa = CertificadoProxyValidador.leerCertificado(archivoCa);
         }
         Socket socket = abrirSocket();
         try {
-            InputStream entrada = new BufferedInputStream(socket.getInputStream());
-            OutputStream salida = new BufferedOutputStream(socket.getOutputStream());
-            byte[] saludo = TransporteTramas.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
-            ValidadorCertificadoProxy validador = new ValidadorCertificadoProxy(certificadoCa);
-            PublicKey llaveProxy = validador.validar(SaludoProxy.leerCertificado(saludo));
-            System.out.println(CERTIFICADO_VALIDO);
-            return new ClienteDePruebaProxy(socket, entrada, salida, new CanalCliente(llaveProxy));
+            ClienteDePruebaProxy cliente = new ClienteDePruebaProxy(socket);
+            byte[] saludo = TransporteTramasComun.leer(cliente.entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
+            CertificadoProxyValidador validador = new CertificadoProxyValidador(certificadoCa);
+            PublicKey llavePublicaProxy = validador.validar(SaludoProxyComun.leerCertificado(saludo));
+            REGISTRADOR.log(Level.INFO, CERTIFICADO_VALIDO);
+            cliente.canal = new CanalCliente(llavePublicaProxy);
+            return cliente;
         } catch (IOException | RuntimeException e) {
             socket.close();
             throw e;
         }
     }
 
-    private void iniciarYCerrarSesion(String usuario) throws IOException {
-        Mensaje login = peticion(AccionPermitida.LOGIN).poner(CAMPO_USUARIO, usuario)
-                .poner(CAMPO_CONTRASENA, VariablesEntorno.requerida(VARIABLE_CONTRASENA))
-                .poner(CAMPO_PIN, VariablesEntorno.requerida(VARIABLE_PIN));
-        Mensaje respuesta = enviar(login);
-        System.out.println(RESPUESTA_LOGIN + resumen(respuesta));
-        if (respuesta.contiene(CAMPO_TOKEN)) {
-            Mensaje logout = peticion(AccionPermitida.LOGOUT).poner(CAMPO_TOKEN, respuesta.texto(CAMPO_TOKEN));
-            System.out.println(RESPUESTA_LOGOUT + resumen(enviar(logout)));
-        }
-    }
-
-    private void enviarAccionNoPermitida() throws IOException {
-        try {
-            enviar(new Mensaje().poner(Mensaje.CAMPO_ACCION, ACCION_INEXISTENTE));
-            System.out.println(PROXY_RESPONDIO);
-        } catch (EOFException e) {
-            System.out.println(PROXY_CERRO_LA_CONEXION);
-        }
+    static Mensaje construirPeticion(AccionPermitida accion) {
+        return new Mensaje().poner(CampoMensaje.ACCION, accion.getCodigo());
     }
 
     Mensaje enviar(Mensaje peticion) throws IOException {
-        try (ContextoSesion contexto = ContextoSesion.nuevo()) {
-            TransporteTramas.escribir(salida, canal.sellarPeticion(peticion, contexto, System.currentTimeMillis()));
-            byte[] respuesta = TransporteTramas.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
-            return CanalCliente.abrirRespuesta(respuesta, contexto);
+        try (ContextoSesion contexto = ContextoSesion.crearNuevo()) {
+            TransporteTramasComun.escribir(salida,
+                    canal.sellarPeticion(peticion, contexto, System.currentTimeMillis()));
+            byte[] tramaRespuesta = TransporteTramasComun.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
+            return CanalCliente.abrirRespuesta(tramaRespuesta, contexto);
         } finally {
             peticion.limpiar();
         }
     }
 
-    static Mensaje peticion(AccionPermitida accion) {
-        return new Mensaje().poner(Mensaje.CAMPO_ACCION, accion.name());
-    }
-
-    private static String resumen(Mensaje respuesta) {
-        return respuesta.texto(Mensaje.CAMPO_ESTADO) + SEPARADOR
-                + respuesta.textoOpcional(CAMPO_ROL, respuesta.textoOpcional(Mensaje.CAMPO_MENSAJE, SIN_VALOR));
-    }
-
     @Override
     public void close() throws IOException {
         socket.close();
+    }
+
+    private void iniciarYCerrarSesion(String nombreUsuario) throws IOException {
+        Mensaje peticionLogin = construirPeticion(AccionPermitida.LOGIN).poner(CampoMensaje.USUARIO, nombreUsuario)
+                .poner(CampoMensaje.CONTRASENA, VariablesEntornoComun.getRequerida(VARIABLE_CONTRASENA))
+                .poner(CampoMensaje.PIN, VariablesEntornoComun.getRequerida(VARIABLE_PIN));
+        Mensaje respuestaLogin = enviar(peticionLogin);
+        REGISTRADOR.log(Level.INFO, RESPUESTA_LOGIN, resumir(respuestaLogin));
+        if (respuestaLogin.contiene(CampoMensaje.TOKEN)) {
+            Mensaje peticionLogout = construirPeticion(AccionPermitida.LOGOUT)
+                    .poner(CampoMensaje.TOKEN, respuestaLogin.getTexto(CampoMensaje.TOKEN));
+            REGISTRADOR.log(Level.INFO, RESPUESTA_LOGOUT, resumir(enviar(peticionLogout)));
+        }
+    }
+
+    private void enviarAccionProhibida() throws IOException {
+        try {
+            enviar(new Mensaje().poner(CampoMensaje.ACCION, ACCION_DESCONOCIDA));
+            REGISTRADOR.log(Level.WARNING, PROXY_RESPONDIO);
+        } catch (EOFException e) {
+            REGISTRADOR.log(Level.INFO, PROXY_CERRO_CONEXION);
+        }
+    }
+
+    private static Object[] resumir(Mensaje respuesta) {
+        String detalle = respuesta.getTextoOPredeterminado(CampoMensaje.ROL,
+                respuesta.getTextoOPredeterminado(CampoMensaje.MENSAJE, SIN_VALOR));
+        return new Object[] {respuesta.getTexto(CampoMensaje.ESTADO), detalle};
     }
 }

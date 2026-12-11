@@ -4,19 +4,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 final class RegistroNonces {
 
-    private static final int TAMANO_PARA_PURGAR = 50000;
+    private static final int UMBRAL_PURGA = 50000;
 
-    private final ConcurrentHashMap<String, Long> vistos = new ConcurrentHashMap<>();
-    private final long retencionMs;
+    private final ConcurrentHashMap<String, Long> noncesVistos = new ConcurrentHashMap<>();
+    private final long milisegundosRetencion;
 
-    RegistroNonces(long retencionMs) {
-        this.retencionMs = retencionMs;
+    RegistroNonces(long milisegundosRetencion) {
+        this.milisegundosRetencion = milisegundosRetencion;
     }
 
     boolean registrarSiEsNuevo(String nonce, long ahora) {
-        if (vistos.size() > TAMANO_PARA_PURGAR) {
-            vistos.entrySet().removeIf(entrada -> ahora - entrada.getValue() > retencionMs);
+        if (noncesVistos.size() > UMBRAL_PURGA) {
+            noncesVistos.entrySet().removeIf(registro -> ahora - registro.getValue() > milisegundosRetencion);
         }
-        return vistos.putIfAbsent(nonce, ahora) == null;
+        return noncesVistos.putIfAbsent(nonce, ahora) == null;
     }
 }

@@ -4,20 +4,20 @@ import java.util.regex.Pattern;
 
 public final class Beneficiario {
 
-    private static final Pattern FORMATO =
-            Pattern.compile("^[\\p{L}\\p{N} .,'&-]{3,120}$");
+    private static final Pattern FORMATO_BENEFICIARIO = Pattern.compile("^[\\p{L}\\p{N} .,'&-]{3,120}$");
+    private static final String BENEFICIARIO_INVALIDO = "Beneficiario inválido";
 
     private final String valor;
 
     public Beneficiario(String valor) {
-        if (valor == null || !FORMATO.matcher(valor).matches()
-                || !valor.equals(valor.trim())) {
-            throw new ExcepcionValidacion("Beneficiario inválido");
+        boolean tieneFormatoValido = valor != null && FORMATO_BENEFICIARIO.matcher(valor).matches();
+        if (!tieneFormatoValido || !valor.equals(valor.trim())) {
+            throw new ValidacionExcepcion(BENEFICIARIO_INVALIDO);
         }
         this.valor = valor;
     }
 
-    public String valor() {
+    public String getValor() {
         return valor;
     }
 }

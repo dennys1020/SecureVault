@@ -10,11 +10,11 @@ public final class PeticionRecibida implements AutoCloseable {
         this.contexto = contexto;
     }
 
-    public Mensaje mensaje() {
+    public Mensaje getMessage() {
         return mensaje;
     }
 
-    public ContextoSesion contexto() {
+    public ContextoSesion getContexto() {
         return contexto;
     }
 

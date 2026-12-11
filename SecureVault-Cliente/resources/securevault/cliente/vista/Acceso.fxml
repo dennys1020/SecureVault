@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+<?import securevault.cliente.componente.BotonConResalte?>
+
+<BorderPane style="-fx-background-color: #e8eff7;" xmlns="http://javafx.com/javafx/8.0.202" xmlns:fx="http://javafx.com/fxml/1" fx:controller="securevault.cliente.controlador.AccesoControlador">
+    <center>
+        <HBox alignment="CENTER" maxWidth="900.0" spacing="32.0">
+            <VBox alignment="CENTER_LEFT" prefWidth="360.0" spacing="18.0" style="-fx-background-color: linear-gradient(to bottom right, #3d6a99, #6e98c4); -fx-background-radius: 18;">
+                <padding><Insets bottom="42.0" left="34.0" right="34.0" top="42.0" /></padding>
+                <Label style="-fx-text-fill: #f4f7fa; -fx-font-size: 18px; -fx-font-weight: bold;" text="TRANSFERENCIAS">
+               <font>
+                  <Font name="Eras Bold ITC" size="20.0" />
+               </font>
+            </Label>
+            <ImageView fitHeight="291.0" fitWidth="368.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@imagenes/portada-equipo.jpg" />
+               </image>
+            </ImageView>
+            </VBox>
+            <VBox alignment="CENTER_LEFT" prefWidth="400.0" spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 18;">
+                <padding><Insets bottom="34.0" left="38.0" right="38.0" top="34.0" /></padding>
+                <Label style="-fx-text-fill: #1f3a56; -fx-font-size: 27px; -fx-font-weight: bold;" text="Identifícate" />
+                <Label style="-fx-text-fill: #5b7189; -fx-font-size: 13px;" text="Ingresa tus datos" />
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label style="-fx-text-fill: #3a5672; -fx-font-size: 11px; -fx-font-weight: bold;" text="USUARIO" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="botonTecladoUsuario" text="Teclado virtual"
+                            onAction="#manejarAbrirTecladoUsuario"
+                            accessibleText="Teclado virtual para usuario" />
+                </HBox>
+                <TextField fx:id="campoTextoUsuario" promptText="Usuario institucional" style="-fx-background-color: white; -fx-border-color: #c5d4e4; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 11;" />
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label style="-fx-text-fill: #3a5672; -fx-font-size: 11px; -fx-font-weight: bold;" text="CONTRASEÑA" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="botonTecladoContrasena" text="Teclado virtual"
+                            onAction="#manejarAbrirTecladoContrasena"
+                            accessibleText="Teclado virtual para contraseña" />
+                </HBox>
+                <securevault.cliente.componente.CampoSecreto fx:id="campoSecretoContrasena" maxWidth="Infinity" promptText="Contraseña" style="-fx-background-color: white; -fx-border-color: #c5d4e4; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 11;" />
+                <Label style="-fx-text-fill: #3a5672; -fx-font-size: 11px; -fx-font-weight: bold;" text="Código de verificación" />
+                <securevault.cliente.componente.TecladoVirtual fx:id="tecladoVirtualPin" accessibleText="Teclado virtual para el código" />
+                <Label fx:id="etiquetaEstado" minHeight="20.0" style="-fx-font-size: 12px;" text="" wrapText="true" />
+                <BotonConResalte fx:id="botonConResalteAcceso" maxWidth="Infinity" onAction="#manejarValidarAcceso" style="-fx-background-color: #4a78a8; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" text="Validar acceso" colorResalte="#3b6591" />
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>

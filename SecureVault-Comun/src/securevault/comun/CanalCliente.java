@@ -12,20 +12,21 @@ public final class CanalCliente {
         this.llavePublicaProxy = llavePublicaProxy;
     }
 
-    public byte[] sellarPeticion(Mensaje mensaje, ContextoSesion contexto, long ahora) {
-        String llaveEnvuelta = Cripto.b64(CifradoHibrido.envolverLlave(llavePublicaProxy, contexto.llaveSesion()));
-        String encabezado = FormatoTrama.unir(FormatoTramaCliente.VERSION_PETICION, Long.toString(ahora),
-                contexto.nonce(), llaveEnvuelta);
-        String cuerpo = CuerpoCifrado.cifrar(contexto.llaveSesion(), mensaje, encabezado);
-        return FormatoTrama.unirEnBytes(encabezado, cuerpo);
+    public static Mensaje abrirRespuesta(byte[] trama, ContextoSesion contexto) {
+        String[] campos = FormatoTramaComun.dividir(trama, FormatoTramaClienteComun.CANTIDAD_CAMPOS_RESPUESTA,
+                FormatoTramaClienteComun.VERSION_RESPUESTA);
+        String encabezado = FormatoTramaClienteComun.construirEncabezadoRespuesta(
+                campos[FormatoTramaClienteComun.INDICE_MARCA_TIEMPO], contexto.getNonce());
+        return CuerpoCifradoComun.descifrar(contexto.getLlaveSesion(),
+                campos[FormatoTramaClienteComun.INDICE_CUERPO_RESPUESTA], encabezado);
     }
 
-    public static Mensaje abrirRespuesta(byte[] trama, ContextoSesion contexto) {
-        String[] partes = FormatoTrama.separar(trama, FormatoTramaCliente.CAMPOS_RESPUESTA,
-                FormatoTramaCliente.VERSION_RESPUESTA);
-        String encabezado = FormatoTramaCliente.encabezadoRespuesta(partes[FormatoTramaCliente.INDICE_MARCA_TIEMPO],
-                contexto.nonce());
-        return CuerpoCifrado.descifrar(contexto.llaveSesion(), partes[FormatoTramaCliente.INDICE_CUERPO_RESPUESTA],
-                encabezado);
+    public byte[] sellarPeticion(Mensaje mensaje, ContextoSesion contexto, long ahora) {
+        String llaveEnvuelta = CriptoComun.aBase64(
+                CifradoHibridoComun.envolverLlave(llavePublicaProxy, contexto.getLlaveSesion()));
+        String encabezado = FormatoTramaComun.unir(FormatoTramaClienteComun.VERSION_PETICION, Long.toString(ahora),
+                contexto.getNonce(), llaveEnvuelta);
+        String cuerpo = CuerpoCifradoComun.cifrar(contexto.getLlaveSesion(), mensaje, encabezado);
+        return FormatoTramaComun.unirComoBytes(encabezado, cuerpo);
     }
 }
