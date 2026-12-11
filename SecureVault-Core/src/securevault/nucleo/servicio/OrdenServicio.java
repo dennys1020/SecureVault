@@ -142,8 +142,8 @@ public final class OrdenServicio {
     public Mensaje decidirOrden(Sesion sesion, Mensaje peticion) throws OperacionExcepcion {
         DatosFirmaDecision decisionFirmada = leerDecisionFirmada(sesion, peticion);
         FirmaDigital firma = new FirmaDigital(peticion.getTexto(CampoMensaje.FIRMA));
-        try (SecretoDeUnSoloUso pin = SecretoDeUnSoloUso.dePin(peticion.getSecreto(CampoMensaje.PIN))) {
-            autenticacionServicio.verificarPin(sesion, pin);
+        try (SecretoDeUnSoloUso codigo = SecretoDeUnSoloUso.dePin(peticion.getSecreto(CampoMensaje.PIN))) {
+            autenticacionServicio.verificarCodigoDecision(sesion, codigo);
         }
         OrdenAlmacenada orden = buscarOrdenDecidible(sesion, decisionFirmada.getIdOrden());
         decisionFirmada.setHuellaFirmaSolicitante(

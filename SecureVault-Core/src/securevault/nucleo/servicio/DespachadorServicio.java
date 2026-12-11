@@ -24,6 +24,8 @@ public final class DespachadorServicio {
 
     private static final Logger REGISTRADOR = Logger.getLogger(DespachadorServicio.class.getName());
     private static final Map<AccionPermitida, Set<Rol>> ROLES_POR_ACCION;
+    private static final Set<AccionPermitida> ACCIONES_SIN_SESION =
+            Collections.unmodifiableSet(EnumSet.of(AccionPermitida.SOLICITAR_CODIGO_ACCESO, AccionPermitida.LOGIN));
     private static final Pattern FORMATO_IP = Pattern.compile("^[0-9A-Fa-f:.]{2,45}$");
     private static final Pattern FORMATO_USUARIO = Pattern.compile("^[a-z][a-z0-9_]{3,29}$");
     private static final String IP_DESCONOCIDA = "desconocida";
@@ -44,6 +46,7 @@ public final class DespachadorServicio {
         rolesPorAccion.put(AccionPermitida.LISTAR_MIS_ORDENES, EnumSet.of(Rol.OPERADOR));
         rolesPorAccion.put(AccionPermitida.LISTAR_PENDIENTES, EnumSet.of(Rol.AUTORIZADOR));
         rolesPorAccion.put(AccionPermitida.OBTENER_ORDEN, EnumSet.of(Rol.AUTORIZADOR));
+        rolesPorAccion.put(AccionPermitida.SOLICITAR_CODIGO_DECISION, EnumSet.of(Rol.AUTORIZADOR));
         rolesPorAccion.put(AccionPermitida.DECIDIR_ORDEN, EnumSet.of(Rol.AUTORIZADOR));
         rolesPorAccion.put(AccionPermitida.LISTAR_BITACORA, EnumSet.of(Rol.AUDITOR));
         rolesPorAccion.put(AccionPermitida.AUDITAR_BITACORA, EnumSet.of(Rol.AUDITOR));
@@ -69,8 +72,8 @@ public final class DespachadorServicio {
         try {
             AccionPermitida accion = AccionPermitida.desdeCodigo(peticion.getTexto(CampoMensaje.ACCION));
             codigoAccion = accion.getCodigo();
-            if (accion == AccionPermitida.LOGIN) {
-                respuesta = autenticacionServicio.iniciarSesion(peticion, ipOrigen);
+            if (ACCIONES_SIN_SESION.contains(accion)) {
+                respuesta = atenderSinSesion(accion, peticion, ipOrigen);
             } else {
                 sesion = autenticacionServicio.validarToken(peticion.getTexto(CampoMensaje.TOKEN), ipOrigen);
                 validarRol(accion, sesion);
@@ -98,6 +101,17 @@ public final class DespachadorServicio {
         auditoriaServicio.registrarConexionRechazada(detalle, ipOrigen);
     }
 
+    private Mensaje atenderSinSesion(AccionPermitida accion, Mensaje peticion, String ipOrigen)
+            throws OperacionExcepcion {
+        Mensaje respuesta;
+        if (accion == AccionPermitida.LOGIN) {
+            respuesta = autenticacionServicio.iniciarSesion(peticion, ipOrigen);
+        } else {
+            respuesta = autenticacionServicio.solicitarCodigoAcceso(peticion, ipOrigen);
+        }
+        return respuesta;
+    }
+
     private Mensaje enrutar(AccionPermitida accion, Sesion sesion, Mensaje peticion) throws OperacionExcepcion {
         Mensaje respuesta;
         switch (accion) {
@@ -118,6 +132,9 @@ public final class DespachadorServicio {
                 break;
             case OBTENER_ORDEN:
                 respuesta = ordenServicio.getOrden(sesion, peticion);
+                break;
+            case SOLICITAR_CODIGO_DECISION:
+                respuesta = autenticacionServicio.solicitarCodigoDecision(sesion);
                 break;
             case DECIDIR_ORDEN:
                 respuesta = ordenServicio.decidirOrden(sesion, peticion);

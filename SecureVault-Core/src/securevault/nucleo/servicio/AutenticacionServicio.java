@@ -1,13 +1,16 @@
 package securevault.nucleo.servicio;
 
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.Optional;
 
 import securevault.comun.CampoMensaje;
 import securevault.comun.Mensaje;
 import securevault.comun.NombreUsuario;
 import securevault.comun.ViolacionSeguridadExcepcion;
+import securevault.nucleo.correo.NotificadorCorreoServicio;
 import securevault.nucleo.dominio.LlavePublicaRsa;
+import securevault.nucleo.dominio.PropositoCodigo;
 import securevault.nucleo.dominio.ReclamosToken;
 import securevault.nucleo.dominio.RegistroBitacora;
 import securevault.nucleo.dominio.SecretoDeUnSoloUso;
@@ -19,6 +22,7 @@ import securevault.nucleo.repositorio.BitacoraSeguridadRepositorio;
 import securevault.nucleo.repositorio.RegistroRepositorios;
 import securevault.nucleo.repositorio.TokenRevocadoRepositorio;
 import securevault.nucleo.repositorio.UsuarioRepositorio;
+import securevault.nucleo.seguridad.CodigoVerificacionServicio;
 import securevault.nucleo.seguridad.HashSecreto;
 import securevault.nucleo.seguridad.TokenAccesoServicio;
 
@@ -28,6 +32,12 @@ public final class AutenticacionServicio {
     private static final long MILISEGUNDOS_BLOQUEO = 15 * 60 * 1000L;
     private static final String HASH_FICTICIO = HashSecreto.hash("usuario-inexistente".toCharArray());
     private static final String ACCION_LOGIN = "LOGIN";
+    private static final String ACCION_SOLICITAR_CODIGO_ACCESO = "SOLICITAR_CODIGO_ACCESO";
+    private static final String ACCION_SOLICITAR_CODIGO_DECISION = "SOLICITAR_CODIGO_DECISION";
+    private static final String DETALLE_CODIGO_ENVIADO = "código enviado a %s";
+    private static final String CODIGO_INCORRECTO = "Código incorrecto o vencido. Solicita uno nuevo si es necesario.";
+    private static final String CODIGO_ACCESO_INCORRECTO = "código de acceso incorrecto o vencido";
+    private static final char CARACTER_NULO = '\0';
     private static final String ACCION_LOGOUT = "LOGOUT";
     private static final String ACCION_REGISTRAR_LLAVE = "REGISTRAR_LLAVE";
     private static final String CREDENCIALES_INVALIDAS = "Credenciales inválidas";
@@ -35,7 +45,6 @@ public final class AutenticacionServicio {
     private static final String CUENTA_INACTIVA = "cuenta inactiva";
     private static final String CUENTA_BLOQUEADA = "Cuenta bloqueada temporalmente por intentos fallidos";
     private static final String LOGIN_EN_CUENTA_BLOQUEADA = "intento de login sobre cuenta bloqueada";
-    private static final String PIN_INCORRECTO = "PIN/MFA incorrecto";
     private static final String CONTRASENA_INCORRECTA = "contraseña incorrecta";
     private static final String DETALLE_SESION = "sesión %s rol %s";
     private static final String TOKEN_INVALIDO = "Token de acceso inválido";
@@ -52,33 +61,65 @@ public final class AutenticacionServicio {
     private final TokenRevocadoRepositorio tokenRevocadoRepositorio;
     private final BitacoraSeguridadRepositorio bitacoraSeguridadRepositorio;
     private final TokenAccesoServicio tokenAccesoServicio;
+    private final CodigoVerificacionServicio codigoVerificacionServicio;
+    private final NotificadorCorreoServicio notificadorCorreoServicio;
 
-    public AutenticacionServicio(RegistroRepositorios registroRepositorios, TokenAccesoServicio tokenAccesoServicio) {
+    public AutenticacionServicio(RegistroRepositorios registroRepositorios, TokenAccesoServicio tokenAccesoServicio,
+            CodigoVerificacionServicio codigoVerificacionServicio,
+            NotificadorCorreoServicio notificadorCorreoServicio) {
         this.usuarioRepositorio = registroRepositorios.getUsuarioRepositorio();
         this.tokenRevocadoRepositorio = registroRepositorios.getTokenRevocadoRepositorio();
         this.bitacoraSeguridadRepositorio = registroRepositorios.getBitacoraSeguridadRepositorio();
         this.tokenAccesoServicio = tokenAccesoServicio;
+        this.codigoVerificacionServicio = codigoVerificacionServicio;
+        this.notificadorCorreoServicio = notificadorCorreoServicio;
     }
 
-    public Mensaje iniciarSesion(Mensaje peticion, String ipOrigen) throws OperacionExcepcion {
+    /** Primer paso del acceso: valida la contraseña y envía un código de un solo uso al correo del usuario. */
+    public Mensaje solicitarCodigoAcceso(Mensaje peticion, String ipOrigen) throws OperacionExcepcion {
         NombreUsuario nombreUsuario = new NombreUsuario(peticion.getTexto(CampoMensaje.USUARIO));
         try (SecretoDeUnSoloUso contrasena =
-                SecretoDeUnSoloUso.deContrasena(peticion.getSecreto(CampoMensaje.CONTRASENA));
-                SecretoDeUnSoloUso pin = SecretoDeUnSoloUso.dePin(peticion.getSecreto(CampoMensaje.PIN))) {
+                SecretoDeUnSoloUso.deContrasena(peticion.getSecreto(CampoMensaje.CONTRASENA))) {
             long ahora = System.currentTimeMillis();
             UsuarioRegistrado usuario = buscarUsuarioActivo(nombreUsuario, contrasena);
-            if (usuario.estaBloqueadoEn(ahora)) {
-                throw new ViolacionSeguridadExcepcion(CUENTA_BLOQUEADA, LOGIN_EN_CUENTA_BLOQUEADA);
-            }
-            boolean esContrasenaCorrecta = HashSecreto.verificar(contrasena.leer(), usuario.getHashContrasena());
-            boolean esPinCorrecto = HashSecreto.verificar(pin.leer(), usuario.getHashPin());
-            if (!esContrasenaCorrecta || !esPinCorrecto) {
+            validarCuentaDisponible(usuario, ahora, LOGIN_EN_CUENTA_BLOQUEADA);
+            if (!HashSecreto.verificar(contrasena.leer(), usuario.getHashContrasena())) {
                 registrarIntentoFallido(usuario, ahora);
-                throw construirCredencialesInvalidas(esContrasenaCorrecta ? PIN_INCORRECTO : CONTRASENA_INCORRECTA);
+                throw construirCredencialesInvalidas(CONTRASENA_INCORRECTA);
+            }
+            String correoEnmascarado = enviarCodigo(usuario, PropositoCodigo.ACCESO);
+            RegistroBitacora registro = RegistroBitacora.paraAnonimo(ACCION_SOLICITAR_CODIGO_ACCESO,
+                    String.format(DETALLE_CODIGO_ENVIADO, correoEnmascarado), ipOrigen);
+            registro.setIdUsuario(usuario.getId());
+            registro.setNombreUsuario(usuario.getNombreUsuario().getValor());
+            registro.setResultado(RegistroBitacora.RESULTADO_EXITO);
+            bitacoraSeguridadRepositorio.registrarEvento(registro);
+            return Mensaje.correcto().poner(CampoMensaje.CORREO_DESTINO, correoEnmascarado);
+        }
+    }
+
+    /** Segundo paso del acceso: canjea el código recibido por correo por un token de sesión. */
+    public Mensaje iniciarSesion(Mensaje peticion, String ipOrigen) throws OperacionExcepcion {
+        NombreUsuario nombreUsuario = new NombreUsuario(peticion.getTexto(CampoMensaje.USUARIO));
+        try (SecretoDeUnSoloUso codigo = SecretoDeUnSoloUso.dePin(peticion.getSecreto(CampoMensaje.PIN))) {
+            long ahora = System.currentTimeMillis();
+            UsuarioRegistrado usuario = buscarUsuarioActivo(nombreUsuario, codigo);
+            validarCuentaDisponible(usuario, ahora, LOGIN_EN_CUENTA_BLOQUEADA);
+            if (!codigoVerificacionServicio.verificar(usuario.getId(), PropositoCodigo.ACCESO, codigo.leer())) {
+                registrarIntentoFallido(usuario, ahora);
+                throw new ViolacionSeguridadExcepcion(CODIGO_INCORRECTO, CODIGO_ACCESO_INCORRECTO);
             }
             usuarioRepositorio.reiniciarIntentosFallidos(usuario.getId());
             return construirRespuestaLogin(usuario, ipOrigen, ahora);
         }
+    }
+
+    public Mensaje solicitarCodigoDecision(Sesion sesion) throws OperacionExcepcion {
+        UsuarioRegistrado usuario = buscarUsuarioDeSesion(sesion, System.currentTimeMillis());
+        String correoEnmascarado = enviarCodigo(usuario, PropositoCodigo.DECISION);
+        bitacoraSeguridadRepositorio.registrarEvento(RegistroBitacora.paraSesion(sesion,
+                ACCION_SOLICITAR_CODIGO_DECISION, String.format(DETALLE_CODIGO_ENVIADO, correoEnmascarado)));
+        return Mensaje.correcto().poner(CampoMensaje.CORREO_DESTINO, correoEnmascarado);
     }
 
     public Sesion validarToken(String token, String ipOrigen) throws OperacionExcepcion {
@@ -100,15 +141,12 @@ public final class AutenticacionServicio {
         return sesion;
     }
 
-    public void verificarPin(Sesion sesion, SecretoDeUnSoloUso pin) throws OperacionExcepcion {
+    public void verificarCodigoDecision(Sesion sesion, SecretoDeUnSoloUso codigo) throws OperacionExcepcion {
         long ahora = System.currentTimeMillis();
-        Optional<UsuarioRegistrado> usuarioEncontrado = usuarioRepositorio.buscarPorId(sesion.getIdUsuario());
-        if (!usuarioEncontrado.isPresent() || usuarioEncontrado.get().estaBloqueadoEn(ahora)) {
-            throw new ViolacionSeguridadExcepcion(CUENTA_BLOQUEADA, MFA_EN_CUENTA_BLOQUEADA);
-        }
-        if (!HashSecreto.verificar(pin.leer(), usuarioEncontrado.get().getHashPin())) {
-            registrarIntentoFallido(usuarioEncontrado.get(), ahora);
-            throw new ViolacionSeguridadExcepcion(PIN_INCORRECTO, SEGUNDO_FACTOR_INCORRECTO);
+        UsuarioRegistrado usuario = buscarUsuarioDeSesion(sesion, ahora);
+        if (!codigoVerificacionServicio.verificar(usuario.getId(), PropositoCodigo.DECISION, codigo.leer())) {
+            registrarIntentoFallido(usuario, ahora);
+            throw new ViolacionSeguridadExcepcion(CODIGO_INCORRECTO, SEGUNDO_FACTOR_INCORRECTO);
         }
     }
 
@@ -134,11 +172,39 @@ public final class AutenticacionServicio {
         return Mensaje.correcto();
     }
 
+    private String enviarCodigo(UsuarioRegistrado usuario, PropositoCodigo proposito) {
+        char[] codigo = codigoVerificacionServicio.emitir(usuario.getId(), proposito);
+        try {
+            notificadorCorreoServicio.enviarCodigo(usuario.getCorreo(), codigo, proposito);
+        } catch (RuntimeException e) {
+            codigoVerificacionServicio.descartar(usuario.getId(), proposito);
+            throw e;
+        } finally {
+            Arrays.fill(codigo, CARACTER_NULO);
+        }
+        return NotificadorCorreoServicio.enmascarar(usuario.getCorreo());
+    }
+
+    private UsuarioRegistrado buscarUsuarioDeSesion(Sesion sesion, long ahora) throws OperacionExcepcion {
+        Optional<UsuarioRegistrado> usuarioEncontrado = usuarioRepositorio.buscarPorId(sesion.getIdUsuario());
+        if (!usuarioEncontrado.isPresent()) {
+            throw new ViolacionSeguridadExcepcion(CUENTA_BLOQUEADA, MFA_EN_CUENTA_BLOQUEADA);
+        }
+        validarCuentaDisponible(usuarioEncontrado.get(), ahora, MFA_EN_CUENTA_BLOQUEADA);
+        return usuarioEncontrado.get();
+    }
+
+    private static void validarCuentaDisponible(UsuarioRegistrado usuario, long ahora, String detalleInterno) {
+        if (usuario.estaBloqueadoEn(ahora)) {
+            throw new ViolacionSeguridadExcepcion(CUENTA_BLOQUEADA, detalleInterno);
+        }
+    }
+
     private UsuarioRegistrado buscarUsuarioActivo(NombreUsuario nombreUsuario,
-            SecretoDeUnSoloUso contrasena) throws OperacionExcepcion {
+            SecretoDeUnSoloUso secreto) throws OperacionExcepcion {
         Optional<UsuarioRegistrado> usuarioEncontrado = usuarioRepositorio.buscarPorNombreUsuario(nombreUsuario);
         if (!usuarioEncontrado.isPresent() || !usuarioEncontrado.get().esActivo()) {
-            HashSecreto.verificar(contrasena.leer(), HASH_FICTICIO);
+            HashSecreto.verificar(secreto.leer(), HASH_FICTICIO);
             throw construirCredencialesInvalidas(usuarioEncontrado.isPresent() ? CUENTA_INACTIVA : USUARIO_DESCONOCIDO);
         }
         return usuarioEncontrado.get();

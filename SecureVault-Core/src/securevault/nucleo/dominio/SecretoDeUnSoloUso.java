@@ -13,7 +13,7 @@ public final class SecretoDeUnSoloUso implements AutoCloseable {
     private static final char PRIMER_DIGITO = '0';
     private static final char ULTIMO_DIGITO = '9';
     private static final String CREDENCIALES_INVALIDAS = "Credenciales inválidas";
-    private static final String PIN_INVALIDO = "El PIN debe tener 6 dígitos";
+    private static final String PIN_INVALIDO = "El código debe tener 6 dígitos";
     private static final String YA_LEIDO = "El secreto ya fue leído";
 
     private final char[] valor;

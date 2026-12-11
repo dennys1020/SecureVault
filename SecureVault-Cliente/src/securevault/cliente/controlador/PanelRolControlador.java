@@ -444,7 +444,7 @@ public abstract class PanelRolControlador {
         }
     }
 
-    private static String describirFallo(Throwable error) {
+    protected static String describirFallo(Throwable error) {
         boolean esRechazo = error instanceof ValidacionExcepcion || error instanceof ViolacionSeguridadExcepcion;
         if (esRechazo) {
             return error.getMessage();

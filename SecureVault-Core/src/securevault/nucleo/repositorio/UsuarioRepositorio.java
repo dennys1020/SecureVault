@@ -18,7 +18,7 @@ public final class UsuarioRepositorio {
 
     private static final Logger REGISTRADOR = Logger.getLogger(UsuarioRepositorio.class.getName());
     private static final String SELECCIONAR_USUARIO_CONSULTA = "SELECT u.id, u.nombre_usuario, r.nombre AS rol, "
-            + "u.hash_contrasena, u.hash_pin, u.llave_publica, u.activo, u.bloqueado_hasta "
+            + "u.hash_contrasena, u.correo, u.llave_publica, u.activo, u.bloqueado_hasta "
             + "FROM usuarios u JOIN roles r ON r.id = u.id_rol ";
     private static final String USUARIO_POR_NOMBRE_CONSULTA = SELECCIONAR_USUARIO_CONSULTA
             + "WHERE u.nombre_usuario = ?";
@@ -111,7 +111,7 @@ public final class UsuarioRepositorio {
                 usuario.setNombreUsuario(new NombreUsuario(conjuntoResultados.getString("nombre_usuario")));
                 usuario.setRol(Rol.desdeCodigo(conjuntoResultados.getString("rol")));
                 usuario.setHashContrasena(conjuntoResultados.getString("hash_contrasena"));
-                usuario.setHashPin(conjuntoResultados.getString("hash_pin"));
+                usuario.setCorreo(conjuntoResultados.getString("correo"));
                 usuario.setLlavePublica(conjuntoResultados.getString("llave_publica"));
                 usuario.setActivo(conjuntoResultados.getBoolean("activo"));
                 Timestamp bloqueadoHasta = conjuntoResultados.getTimestamp("bloqueado_hasta");

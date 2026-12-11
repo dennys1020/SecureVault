@@ -2,12 +2,15 @@ package securevault.consola.herramientas;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
+import java.io.BufferedReader;
 import java.io.EOFException;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.logging.Level;
@@ -38,7 +41,9 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
     private static final String DIRECCION_PREDETERMINADA = "127.0.0.1";
     private static final String VARIABLE_CERTIFICADO_CA = "SV_CA_CERTIFICADO";
     private static final String VARIABLE_CONTRASENA = "SV_PRUEBA_CONTRASENA";
-    private static final String VARIABLE_PIN = "SV_PRUEBA_PIN";
+    private static final String RESPUESTA_CODIGO = "SOLICITAR_CODIGO_ACCESO: {0} {1}";
+    private static final String PEDIR_CODIGO = "Escribe el código que llegó al correo y presiona Enter:";
+    private static final String CODIGO_NO_LEIDO = "No se leyó el código desde la consola";
     private static final String SIN_VALOR = "-";
     private static final String ACCION_DESCONOCIDA = "BORRAR_TODO";
     private static final String CERTIFICADO_VALIDO = "Certificado del proxy validado contra la CA";
@@ -122,9 +127,12 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
     }
 
     private void iniciarYCerrarSesion(String nombreUsuario) throws IOException {
+        Mensaje peticionCodigo = construirPeticion(AccionPermitida.SOLICITAR_CODIGO_ACCESO)
+                .poner(CampoMensaje.USUARIO, nombreUsuario)
+                .poner(CampoMensaje.CONTRASENA, VariablesEntornoComun.getRequerida(VARIABLE_CONTRASENA));
+        REGISTRADOR.log(Level.INFO, RESPUESTA_CODIGO, resumir(enviar(peticionCodigo)));
         Mensaje peticionLogin = construirPeticion(AccionPermitida.LOGIN).poner(CampoMensaje.USUARIO, nombreUsuario)
-                .poner(CampoMensaje.CONTRASENA, VariablesEntornoComun.getRequerida(VARIABLE_CONTRASENA))
-                .poner(CampoMensaje.PIN, VariablesEntornoComun.getRequerida(VARIABLE_PIN));
+                .poner(CampoMensaje.PIN, leerCodigo());
         Mensaje respuestaLogin = enviar(peticionLogin);
         REGISTRADOR.log(Level.INFO, RESPUESTA_LOGIN, resumir(respuestaLogin));
         if (respuestaLogin.contiene(CampoMensaje.TOKEN)) {
@@ -132,6 +140,15 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
                     .poner(CampoMensaje.TOKEN, respuestaLogin.getTexto(CampoMensaje.TOKEN));
             REGISTRADOR.log(Level.INFO, RESPUESTA_LOGOUT, resumir(enviar(peticionLogout)));
         }
+    }
+
+    private static String leerCodigo() throws IOException {
+        REGISTRADOR.log(Level.INFO, PEDIR_CODIGO);
+        String codigo = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)).readLine();
+        if (codigo == null) {
+            throw new IOException(CODIGO_NO_LEIDO);
+        }
+        return codigo.trim();
     }
 
     private void enviarAccionProhibida() throws IOException {

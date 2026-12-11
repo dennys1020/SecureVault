@@ -1,6 +1,8 @@
 package securevault.cliente.controlador;
 
 import java.io.IOException;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -23,6 +25,10 @@ import securevault.comun.RegistroOperacionesComun;
 import securevault.comun.ValidacionExcepcion;
 import securevault.comun.ViolacionSeguridadExcepcion;
 
+/**
+ * Acceso en dos pasos: usuario y contraseña piden un código de un solo uso que llega por correo,
+ * y ese código se escribe con el teclado virtual para obtener la sesión.
+ */
 public final class AccesoControlador {
 
     private static final Logger REGISTRADOR = Logger.getLogger(AccesoControlador.class.getName());
@@ -35,7 +41,9 @@ public final class AccesoControlador {
     private static final String CAMPO_CONTRASENA = "Contraseña";
     private static final String USUARIO_FALTANTE = "Escribe tu usuario.";
     private static final String CONTRASENA_FALTANTE = "Escribe la contraseña.";
-    private static final String PIN_INCOMPLETO = "El PIN debe contener seis dígitos.";
+    private static final String CODIGO_INCOMPLETO = "Escribe los seis dígitos del código que llegó a tu correo.";
+    private static final String ENVIANDO_CODIGO = "Verificando la contraseña y enviando el código…";
+    private static final String CODIGO_ENVIADO = "Enviamos un código a %s. Escríbelo con el teclado numérico.";
     private static final String VERIFICANDO = "Verificando acceso…";
     private static final String VISTA_NO_ABIERTA = "Acceso validado. No se pudo abrir la pantalla.";
     private static final String PROXY_SIN_RESPUESTA = "No se pudo comunicar con el proxy de SecureVault.";
@@ -45,6 +53,7 @@ public final class AccesoControlador {
     @FXML private CampoSecreto campoSecretoContrasena;
     @FXML private Label etiquetaEstado;
     @FXML private BotonConResalte botonConResalteAcceso;
+    @FXML private Button botonEnviarCodigo;
     @FXML private TecladoVirtual tecladoVirtualPin;
     @FXML private Button botonTecladoUsuario;
     @FXML private Button botonTecladoContrasena;
@@ -66,46 +75,57 @@ public final class AccesoControlador {
     }
 
     @FXML
+    private void manejarEnviarCodigo() {
+        String nombreUsuario = campoTextoUsuario.getText().trim();
+        if (validar(!nombreUsuario.isEmpty(), USUARIO_FALTANTE)
+                && validar(!campoSecretoContrasena.estaVacio(), CONTRASENA_FALTANTE)) {
+            char[] contrasena = campoSecretoContrasena.consumir();
+            tecladoVirtualPin.limpiarPin();
+            ejecutarEnSegundoPlano(ENVIANDO_CODIGO,
+                    () -> AccesoProxyServicio.solicitarCodigoAcceso(nombreUsuario, contrasena),
+                    correoEnmascarado -> ValidacionManejador.mostrarExito(etiquetaEstado,
+                            String.format(CODIGO_ENVIADO, correoEnmascarado)));
+        }
+    }
+
+    @FXML
     private void manejarValidarAcceso() {
         String nombreUsuario = campoTextoUsuario.getText().trim();
-        if (!esFormularioCompleto(nombreUsuario)) {
-            return;
+        if (validar(!nombreUsuario.isEmpty(), USUARIO_FALTANTE)
+                && validar(tecladoVirtualPin.estaCompleto(), CODIGO_INCOMPLETO)) {
+            char[] codigo = tecladoVirtualPin.consumir();
+            ejecutarEnSegundoPlano(VERIFICANDO, () -> AccesoProxyServicio.autenticar(nombreUsuario, codigo),
+                    this::abrirPanel);
         }
-        char[] contrasena = campoSecretoContrasena.consumir();
-        char[] pin = tecladoVirtualPin.consumir();
-        Task<SesionCliente> tareaAcceso = new Task<SesionCliente>() {
+    }
+
+    private boolean validar(boolean esValido, String mensajeError) {
+        if (!esValido) {
+            ValidacionManejador.mostrarError(etiquetaEstado, mensajeError);
+        }
+        return esValido;
+    }
+
+    private <T> void ejecutarEnSegundoPlano(String mensajeEspera, Callable<T> operacion, Consumer<T> alTerminar) {
+        Task<T> tarea = new Task<T>() {
             @Override
-            protected SesionCliente call() throws IOException {
-                return AccesoProxyServicio.autenticar(nombreUsuario, contrasena, pin);
+            protected T call() throws Exception {
+                return operacion.call();
             }
         };
-        ValidacionManejador.mostrarInformacion(etiquetaEstado, VERIFICANDO);
+        ValidacionManejador.mostrarInformacion(etiquetaEstado, mensajeEspera);
         bloquearFormulario(true);
-        tareaAcceso.setOnSucceeded(evento -> abrirPanel(tareaAcceso.getValue()));
-        tareaAcceso.setOnFailed(evento -> mostrarFallo(tareaAcceso.getException()));
-        Thread hilo = new Thread(tareaAcceso, NOMBRE_HILO);
+        tarea.setOnSucceeded(evento -> {
+            bloquearFormulario(false);
+            alTerminar.accept(tarea.getValue());
+        });
+        tarea.setOnFailed(evento -> mostrarFallo(tarea.getException()));
+        Thread hilo = new Thread(tarea, NOMBRE_HILO);
         hilo.setDaemon(true);
         hilo.start();
     }
 
-    private boolean esFormularioCompleto(String nombreUsuario) {
-        if (nombreUsuario.isEmpty()) {
-            ValidacionManejador.mostrarError(etiquetaEstado, USUARIO_FALTANTE);
-            return false;
-        }
-        if (campoSecretoContrasena.estaVacio()) {
-            ValidacionManejador.mostrarError(etiquetaEstado, CONTRASENA_FALTANTE);
-            return false;
-        }
-        if (!tecladoVirtualPin.estaCompleto()) {
-            ValidacionManejador.mostrarError(etiquetaEstado, PIN_INCOMPLETO);
-            return false;
-        }
-        return true;
-    }
-
     private void abrirPanel(SesionCliente sesion) {
-        bloquearFormulario(false);
         try {
             Stage escenario = (Stage) botonConResalteAcceso.getScene().getWindow();
             VentanaManejador.navegarAPanelRol(escenario, sesion);
@@ -132,6 +152,7 @@ public final class AccesoControlador {
 
     private void bloquearFormulario(boolean estaBloqueado) {
         botonConResalteAcceso.setDisable(estaBloqueado);
+        botonEnviarCodigo.setDisable(estaBloqueado);
         tecladoVirtualPin.setDisable(estaBloqueado);
     }
 }

@@ -44,6 +44,7 @@ public final class AccesoProxyServicio {
     private static final char CARACTER_NULO = '\0';
     private static final byte BYTE_CERO = 0;
     private static final String VACIO = "";
+    private static final String CORREO_REGISTRADO = "tu correo registrado";
     private static final String ACCION_RECHAZADA = "El servidor rechazó la acción.";
     private static final String RESPUESTA_INVALIDA = "Respuesta inválida";
     private static final String CA_ILEGIBLE = "No se pudo abrir el certificado de la CA. Configura SV_CLIENTE_CA.";
@@ -52,10 +53,27 @@ public final class AccesoProxyServicio {
     private AccesoProxyServicio() {
     }
 
-    public static SesionCliente autenticar(String nombreUsuario, char[] contrasena, char[] pin) throws IOException {
+    /** Primer paso del acceso: envía usuario y contraseña; el servidor manda un código al correo del usuario. */
+    public static String solicitarCodigoAcceso(String nombreUsuario, char[] contrasena) throws IOException {
         Mensaje peticion = new Mensaje().poner(CampoMensaje.USUARIO, nombreUsuario);
         try {
             ponerSecreto(peticion, CampoMensaje.CONTRASENA, contrasena);
+            Mensaje respuesta = enviar(AccionPermitida.SOLICITAR_CODIGO_ACCESO, peticion);
+            try {
+                return respuesta.getTextoOPredeterminado(CampoMensaje.CORREO_DESTINO, CORREO_REGISTRADO);
+            } finally {
+                respuesta.limpiar();
+            }
+        } finally {
+            peticion.limpiar();
+            Arrays.fill(contrasena, CARACTER_NULO);
+        }
+    }
+
+    /** Segundo paso del acceso: canjea el código de seis dígitos recibido por correo por una sesión. */
+    public static SesionCliente autenticar(String nombreUsuario, char[] pin) throws IOException {
+        Mensaje peticion = new Mensaje().poner(CampoMensaje.USUARIO, nombreUsuario);
+        try {
             ponerSecreto(peticion, CampoMensaje.PIN, pin);
             Mensaje respuesta = enviar(AccionPermitida.LOGIN, peticion);
             try {
@@ -70,7 +88,6 @@ public final class AccesoProxyServicio {
             }
         } finally {
             peticion.limpiar();
-            Arrays.fill(contrasena, CARACTER_NULO);
             Arrays.fill(pin, CARACTER_NULO);
         }
     }

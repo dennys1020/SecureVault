@@ -8,7 +8,9 @@ public final class CampoMensaje {
     public static final String MENSAJE = "mensaje";
     public static final String USUARIO = "usuario";
     public static final String CONTRASENA = "contrasena";
+    /** Código de verificación de seis dígitos que el servidor envía por correo. */
     public static final String PIN = "pin";
+    public static final String CORREO_DESTINO = "correoDestino";
     public static final String TOKEN = "token";
     public static final String ROL = "rol";
     public static final String EXPIRA = "expira";

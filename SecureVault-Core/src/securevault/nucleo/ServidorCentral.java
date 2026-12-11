@@ -13,10 +13,13 @@ import java.util.logging.Logger;
 
 import securevault.comun.CanalSeguroProxy;
 import securevault.comun.RegistroOperacionesComun;
+import securevault.nucleo.correo.ClienteSmtp;
+import securevault.nucleo.correo.NotificadorCorreoServicio;
 import securevault.nucleo.red.TareaConexionProxy;
 import securevault.nucleo.repositorio.ConexionBaseDatosAdministrador;
 import securevault.nucleo.repositorio.RegistroRepositorios;
 import securevault.nucleo.seguridad.CifradoEnReposo;
+import securevault.nucleo.seguridad.CodigoVerificacionServicio;
 import securevault.nucleo.seguridad.TokenAccesoServicio;
 import securevault.nucleo.servicio.AuditoriaServicio;
 import securevault.nucleo.servicio.AutenticacionServicio;
@@ -67,8 +70,12 @@ public final class ServidorCentral {
         RegistroRepositorios registroRepositorios = new RegistroRepositorios(new ConexionBaseDatosAdministrador(
                 configuracion.getUrlBaseDatos(), configuracion.getUsuarioBaseDatos(),
                 configuracion.getContrasenaBaseDatos()));
+        NotificadorCorreoServicio notificadorCorreoServicio = new NotificadorCorreoServicio(new ClienteSmtp(
+                configuracion.getHostSmtp(), configuracion.getPuertoSmtp(), configuracion.getCorreoRemitente(),
+                configuracion.getContrasenaCorreo()));
         AutenticacionServicio autenticacionServicio = new AutenticacionServicio(registroRepositorios,
-                new TokenAccesoServicio(configuracion.getLlaveToken()));
+                new TokenAccesoServicio(configuracion.getLlaveToken()), new CodigoVerificacionServicio(),
+                notificadorCorreoServicio);
         OrdenServicio ordenServicio = new OrdenServicio(registroRepositorios,
                 new CifradoEnReposo(configuracion.getLlaveBaseDatos()), autenticacionServicio);
         AuditoriaServicio auditoriaServicio =

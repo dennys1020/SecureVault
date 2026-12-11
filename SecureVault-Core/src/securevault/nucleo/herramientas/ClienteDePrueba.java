@@ -1,9 +1,11 @@
 package securevault.nucleo.herramientas;
 
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +44,8 @@ public final class ClienteDePrueba {
 
     private static final Logger REGISTRADOR = Logger.getLogger(ClienteDePrueba.class.getName());
     private static final String CONTRASENA_DEMO = "SecureVault#2026";
-    private static final String PIN_DEMO = "246810";
+    private static final String PEDIR_CODIGO = "Escribe el código que llegó al correo de {0} ({1}) y presiona Enter:";
+    private static final String CODIGO_NO_LEIDO = "No se leyó el código desde la consola";
     private static final String VARIABLE_ID_LLAVE_ACCESO = "SV_ACCESS_KEY_ID";
     private static final String VARIABLE_PSK = "SV_PSK";
     private static final int BYTES_MIN_PSK = 1;
@@ -155,10 +158,12 @@ public final class ClienteDePrueba {
                 CriptoComun.sha256Hex(CriptoComun.desdeBase64(orden.getTexto(CampoMensaje.FIRMA))));
         decisionFirmada.setMarcaTiempo(MarcaTiempo.desdeMilisegundosAlmacenados(ahora));
         byte[] firma = FirmaRsaComun.firmar(llavePrivada, DatosFirmadosComun.paraDecision(decisionFirmada));
+        Mensaje respuestaCodigo = enviar(construirPeticion(AccionPermitida.SOLICITAR_CODIGO_DECISION, token));
+        registrarResultado("Código de decisión", respuestaCodigo);
         registrarResultado("Decisión", enviar(construirPeticion(AccionPermitida.DECIDIR_ORDEN, token)
                 .poner(CampoMensaje.ID_ORDEN, idOrden)
                 .poner(CampoMensaje.DECISION, Decision.APROBADA.getCodigo())
-                .poner(CampoMensaje.PIN, PIN_DEMO)
+                .poner(CampoMensaje.PIN, leerCodigo(AUTORIZADOR, respuestaCodigo))
                 .poner(CampoMensaje.MARCA_TIEMPO, ahora)
                 .poner(CampoMensaje.FIRMA, CriptoComun.aBase64(firma))));
     }
@@ -219,13 +224,29 @@ public final class ClienteDePrueba {
     }
 
     private String iniciarSesion(String nombreUsuario) throws IOException {
+        Mensaje respuestaCodigo = enviar(new Mensaje()
+                .poner(CampoMensaje.ACCION, AccionPermitida.SOLICITAR_CODIGO_ACCESO.getCodigo())
+                .poner(CampoMensaje.IP_CLIENTE, IP_LOCAL)
+                .poner(CampoMensaje.USUARIO, nombreUsuario)
+                .poner(CampoMensaje.CONTRASENA, CONTRASENA_DEMO));
+        registrarResultado("Código de acceso " + nombreUsuario, respuestaCodigo);
         Mensaje respuesta = enviar(new Mensaje().poner(CampoMensaje.ACCION, AccionPermitida.LOGIN.getCodigo())
                 .poner(CampoMensaje.IP_CLIENTE, IP_LOCAL)
                 .poner(CampoMensaje.USUARIO, nombreUsuario)
-                .poner(CampoMensaje.CONTRASENA, CONTRASENA_DEMO)
-                .poner(CampoMensaje.PIN, PIN_DEMO));
+                .poner(CampoMensaje.PIN, leerCodigo(nombreUsuario, respuestaCodigo)));
         registrarResultado("Login " + nombreUsuario, respuesta);
         return respuesta.getTexto(CampoMensaje.TOKEN);
+    }
+
+    private static String leerCodigo(String nombreUsuario, Mensaje respuestaCodigo) throws IOException {
+        REGISTRADOR.log(Level.INFO, PEDIR_CODIGO, new Object[] {nombreUsuario,
+                respuestaCodigo.getTextoOPredeterminado(CampoMensaje.CORREO_DESTINO, VACIO)});
+        BufferedReader lector = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        String codigo = lector.readLine();
+        if (codigo == null) {
+            throw new IOException(CODIGO_NO_LEIDO);
+        }
+        return codigo.trim();
     }
 
     private PrivateKey asegurarLlave(String nombreUsuario, String token) throws IOException, GeneralSecurityException {

@@ -19,6 +19,15 @@ public final class ConfiguracionServidor {
     private static final String VARIABLE_USUARIO_BD = "SV_BD_USUARIO";
     private static final String USUARIO_BD_PREDETERMINADO = "sv_core";
     private static final String VARIABLE_CONTRASENA_BD = "SV_BD_CONTRASENA";
+    private static final String VARIABLE_HOST_SMTP = "SV_SMTP_HOST";
+    private static final String HOST_SMTP_PREDETERMINADO = "smtp.gmail.com";
+    private static final String VARIABLE_PUERTO_SMTP = "SV_SMTP_PUERTO";
+    private static final int PUERTO_SMTP_PREDETERMINADO = 465;
+    private static final String VARIABLE_CORREO_REMITENTE = "SV_CORREO_REMITENTE";
+    private static final String CORREO_REMITENTE_PREDETERMINADO = "sistemapp@gmail.com";
+    private static final String VARIABLE_CONTRASENA_CORREO = "SV_CORREO_CONTRASENA";
+    private static final String PATRON_ESPACIOS = "\\s";
+    private static final String SIN_ESPACIOS = "";
 
     private final String host;
     private final int puerto;
@@ -28,6 +37,10 @@ public final class ConfiguracionServidor {
     private final String urlBaseDatos;
     private final String usuarioBaseDatos;
     private final String contrasenaBaseDatos;
+    private final String hostSmtp;
+    private final int puertoSmtp;
+    private final String correoRemitente;
+    private final String contrasenaCorreo;
 
     private ConfiguracionServidor() {
         host = VariablesEntornoComun.getOpcional(VARIABLE_HOST, HOST_PREDETERMINADO);
@@ -38,6 +51,12 @@ public final class ConfiguracionServidor {
         urlBaseDatos = VariablesEntornoComun.getOpcional(VARIABLE_URL_BD, URL_BD_PREDETERMINADA);
         usuarioBaseDatos = VariablesEntornoComun.getOpcional(VARIABLE_USUARIO_BD, USUARIO_BD_PREDETERMINADO);
         contrasenaBaseDatos = VariablesEntornoComun.getRequerida(VARIABLE_CONTRASENA_BD);
+        hostSmtp = VariablesEntornoComun.getOpcional(VARIABLE_HOST_SMTP, HOST_SMTP_PREDETERMINADO);
+        puertoSmtp = VariablesEntornoComun.getEnteroOpcional(VARIABLE_PUERTO_SMTP, PUERTO_SMTP_PREDETERMINADO);
+        correoRemitente = VariablesEntornoComun.getOpcional(VARIABLE_CORREO_REMITENTE,
+                CORREO_REMITENTE_PREDETERMINADO);
+        contrasenaCorreo = VariablesEntornoComun.getRequerida(VARIABLE_CONTRASENA_CORREO)
+                .replaceAll(PATRON_ESPACIOS, SIN_ESPACIOS);
     }
 
     public static ConfiguracionServidor desdeEntorno() {
@@ -74,5 +93,21 @@ public final class ConfiguracionServidor {
 
     public String getContrasenaBaseDatos() {
         return contrasenaBaseDatos;
+    }
+
+    public String getHostSmtp() {
+        return hostSmtp;
+    }
+
+    public int getPuertoSmtp() {
+        return puertoSmtp;
+    }
+
+    public String getCorreoRemitente() {
+        return correoRemitente;
+    }
+
+    public String getContrasenaCorreo() {
+        return contrasenaCorreo;
     }
 }

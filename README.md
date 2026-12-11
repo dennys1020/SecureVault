@@ -127,7 +127,8 @@ registrar o firmar.
 - **Operador**. Crea una orden con monto, beneficiario, descripción y respaldo
   de 1 byte a 512 KB. Consulta su estado desde **Mis órdenes**.
 - **Autorizador**. Consulta pendientes, verifica la firma y confirma la
-  aprobación o el rechazo con su llave local y el PIN del teclado virtual.
+  aprobación o el rechazo con su llave local y el código que le llega por correo
+  (botón **Enviar código a mi correo**), escrito con el teclado virtual.
 - **Auditor**. Consulta los registros y ejecuta **Verificar integridad** para
   comprobar la cadena SHA-256.
 - **Cerrar sesión**. Solicita revocar el token y vuelve a la pantalla de acceso.
@@ -142,7 +143,9 @@ Get-Content securevault.sql -Encoding UTF8 | mysql -u root -p --default-characte
 ```
 Crea las tablas `usuarios`, `roles`, `ordenes`, `tokens_revocados` y `bitacora_seguridad`, los datos de demostración y el usuario JDBC `sv_core` (SELECT, INSERT, UPDATE en tablas operativas; solo SELECT, INSERT en la bitácora). Cambia su contraseña antes de usarlo.
 
-Usuarios de demostración: `operador1`, `operador2`, `autorizador1`, `autorizador2`, `auditor1` (contraseña `SecureVault#2026`, PIN `246810`).
+Usuarios de demostración: `operador1`, `operador2`, `autorizador1`, `autorizador2`, `auditor1` (contraseña `SecureVault#2026`).
+
+**Segundo factor por correo.** Ya no hay PIN en la base de datos. Al iniciar sesión, el usuario escribe usuario y contraseña y pulsa **Enviar código a mi correo**; el servidor valida la contraseña y envía un código de 6 dígitos desde `sistemapp@gmail.com` al correo registrado en `usuarios.correo`. El código vence en 5 minutos, admite 3 intentos, es de un solo uso y solo su hash PBKDF2 vive en memoria del servidor. El autorizador recibe otro código igual para cada aprobación o rechazo. Para una base existente, ejecuta `migracion-correo.sql` en lugar de volver a importar todo.
 
 ### Variables de entorno
 | Variable | Valor |
@@ -152,6 +155,8 @@ Usuarios de demostración: `operador1`, `operador2`, `autorizador1`, `autorizado
 | `SV_LLAVE_TOKEN` | llave HMAC de los tokens en Base64 (≥ 32 bytes) |
 | `SV_LLAVE_BD` | llave AES-256 del cifrado en reposo en Base64 (32 bytes) |
 | `SV_BD_CONTRASENA` | contraseña de `sv_core` |
+| `SV_CORREO_CONTRASENA` | contraseña de aplicación de Gmail de la cuenta remitente (16 letras; los espacios se ignoran) |
+| `SV_CORREO_REMITENTE`, `SV_SMTP_HOST`, `SV_SMTP_PUERTO` | opcionales: `sistemapp@gmail.com`, `smtp.gmail.com`, `465` |
 | `SV_BD_URL`, `SV_BD_USUARIO`, `SV_HOST`, `SV_PUERTO`, `SV_IP_PROXY` | opcionales |
 
 Generar una llave en PowerShell:
@@ -239,7 +244,7 @@ Opcionales: `SV_PROXY_HOST`/`SV_PROXY_PUERTO` (por defecto `0.0.0.0:8443`) y `SV
 `securevault.consola.herramientas.ClienteDePruebaProxy` valida el certificado del proxy y hace `LOGIN` + `LOGOUT`, o envía una acción fuera de la lista blanca:
 ```
 $env:SV_CA_CERTIFICADO = 'C:\SecureVault-llaves\ca.cer'
-$env:SV_PRUEBA_CONTRASENA = '...'; $env:SV_PRUEBA_PIN = '...'
+$env:SV_PRUEBA_CONTRASENA = '...'   # el código de acceso se pide en la consola al llegar por correo
 java -cp SecureVault-Consola\out securevault.consola.herramientas.ClienteDePruebaProxy login operador1
 java -cp SecureVault-Consola\out securevault.consola.herramientas.ClienteDePruebaProxy accion-no-permitida
 ```

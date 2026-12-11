@@ -9,7 +9,7 @@ public class UsuarioRegistrado {
     private NombreUsuario nombreUsuario;
     private Rol rol;
     private String hashContrasena;
-    private String hashPin;
+    private String correo;
     private String llavePublica;
     private boolean esActivo;
     private Long bloqueadoHasta;
@@ -49,12 +49,12 @@ public class UsuarioRegistrado {
         this.hashContrasena = hashContrasena;
     }
 
-    public String getHashPin() {
-        return hashPin;
+    public String getCorreo() {
+        return correo;
     }
 
-    public void setHashPin(String hashPin) {
-        this.hashPin = hashPin;
+    public void setCorreo(String correo) {
+        this.correo = correo;
     }
 
     public String getLlavePublica() {

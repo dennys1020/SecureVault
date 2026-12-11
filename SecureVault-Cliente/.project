@@ -10,11 +10,22 @@
 			<arguments>
 			</arguments>
 		</buildCommand>
+		<buildCommand>
+			<name>org.eclipse.m2e.core.maven2Builder</name>
+			<arguments>
+			</arguments>
+		</buildCommand>
 	</buildSpec>
 	<natures>
+		<nature>org.eclipse.m2e.core.maven2Nature</nature>
 		<nature>org.eclipse.jdt.core.javanature</nature>
 	</natures>
 	<linkedResources>
+		<link>
+			<name>.._SecureVault-Comun_src</name>
+			<type>2</type>
+			<location>//C:/Users/sam10/OneDrive/Escritorio/Software/5/Aspectos/ProyectoAspectos/SecureVault/SecureVault-Comun/src/</location>
+		</link>
 		<link>
 			<name>fuentes-comun</name>
 			<type>2</type>

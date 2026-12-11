@@ -49,7 +49,10 @@
                             accessibleText="Teclado virtual para contraseña" />
                 </HBox>
                 <securevault.cliente.componente.CampoSecreto fx:id="campoSecretoContrasena" maxWidth="Infinity" promptText="Contraseña" style="-fx-background-color: white; -fx-border-color: #c5d4e4; -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 11;" />
-                <Label style="-fx-text-fill: #3a5672; -fx-font-size: 11px; -fx-font-weight: bold;" text="Código de verificación" />
+                <Button fx:id="botonEnviarCodigo" maxWidth="Infinity" text="Enviar código a mi correo"
+                        onAction="#manejarEnviarCodigo"
+                        accessibleText="Verificar la contraseña y enviar el código de acceso al correo" />
+                <Label style="-fx-text-fill: #3a5672; -fx-font-size: 11px; -fx-font-weight: bold;" text="CÓDIGO RECIBIDO POR CORREO" />
                 <securevault.cliente.componente.TecladoVirtual fx:id="tecladoVirtualPin" accessibleText="Teclado virtual para el código" />
                 <Label fx:id="etiquetaEstado" minHeight="20.0" style="-fx-font-size: 12px;" text="" wrapText="true" />
                 <BotonConResalte fx:id="botonConResalteAcceso" maxWidth="Infinity" onAction="#manejarValidarAcceso" style="-fx-background-color: #4a78a8; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" text="Validar acceso" colorResalte="#3b6591" />

@@ -38,6 +38,7 @@ import securevault.comun.ValidacionExcepcion;
 public final class OperacionesClienteServicio {
 
     private static final String ALGORITMO_LLAVE = "RSA";
+    private static final String CORREO_REGISTRADO = "tu correo registrado";
     private static final String SIN_PREFIJO = "";
     private static final String PREFIJO_ID = "#";
     private static final String SEPARADOR_TITULO = " · ";
@@ -171,6 +172,16 @@ public final class OperacionesClienteServicio {
             orden.setDecidible(esFirmaValida && esPendiente && !esPropia);
             orden.setHuellaFirma(CriptoComun.sha256Hex(firma));
             return orden;
+        } finally {
+            respuesta.limpiar();
+        }
+    }
+
+    /** Pide al servidor que envíe al correo del autorizador el código para aprobar o rechazar. */
+    public String solicitarCodigoDecision() throws IOException {
+        Mensaje respuesta = sesion.solicitar(AccionPermitida.SOLICITAR_CODIGO_DECISION, new Mensaje());
+        try {
+            return respuesta.getTextoOPredeterminado(CampoMensaje.CORREO_DESTINO, CORREO_REGISTRADO);
         } finally {
             respuesta.limpiar();
         }
