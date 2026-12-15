@@ -4,7 +4,6 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
@@ -15,16 +14,18 @@ import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.logging.Logger;
 
+import javax.net.ssl.SSLSocket;
+
 import securevault.comun.AccionPermitida;
 import securevault.comun.CampoMensaje;
 import securevault.comun.CanalCliente;
+import securevault.comun.CanalTlsComun;
 import securevault.comun.CertificadoProxyValidador;
 import securevault.comun.ContextoSesion;
 import securevault.comun.CriptoComun;
 import securevault.comun.Mensaje;
 import securevault.comun.RegistroOperacionesComun;
 import securevault.comun.Rol;
-import securevault.comun.SaludoProxyComun;
 import securevault.comun.TransporteTramasComun;
 import securevault.comun.ValidacionExcepcion;
 import securevault.comun.VariablesEntornoComun;
@@ -43,7 +44,6 @@ public final class AccesoProxyServicio {
     private static final String CERTIFICADO_CA_PREDETERMINADO = "ca.cer";
     private static final int TIEMPO_CONEXION_MILISEGUNDOS = 5000;
     private static final int TIEMPO_LECTURA_MILISEGUNDOS = 10000;
-    private static final int TAMANO_MAXIMO_SALUDO = 64 * 1024;
     private static final char CARACTER_NULO = '\0';
     private static final byte BYTE_CERO = 0;
     private static final String VACIO = "";
@@ -98,16 +98,11 @@ public final class AccesoProxyServicio {
     static Mensaje enviar(AccionPermitida accion, Mensaje peticion) throws IOException {
         try {
             peticion.poner(CampoMensaje.ACCION, accion.getCodigo());
-            CertificadoProxyValidador validador = cargarValidador();
-            String host = VariablesEntornoComun.getOpcional(VARIABLE_HOST_PROXY, HOST_PREDETERMINADO);
-            InetSocketAddress destino = new InetSocketAddress(host, leerPuerto());
-            try (Socket socket = new Socket();
+            X509Certificate certificadoCa = leerCertificadoCa();
+            try (SSLSocket socket = abrirSocketTls(certificadoCa);
                     ContextoSesion contexto = ContextoSesion.crearNuevo()) {
-                socket.connect(destino, TIEMPO_CONEXION_MILISEGUNDOS);
-                socket.setSoTimeout(TIEMPO_LECTURA_MILISEGUNDOS);
+                CanalCliente canal = new CanalCliente(CanalTlsComun.negociarConProxy(socket, certificadoCa));
                 InputStream entrada = new BufferedInputStream(socket.getInputStream());
-                byte[] saludo = TransporteTramasComun.leer(entrada, TAMANO_MAXIMO_SALUDO);
-                CanalCliente canal = new CanalCliente(validador.validar(SaludoProxyComun.leerCertificado(saludo)));
                 byte[] trama = canal.sellarPeticion(peticion, contexto, System.currentTimeMillis());
                 peticion.limpiar();
                 TransporteTramasComun.escribir(socket.getOutputStream(), trama);
@@ -156,8 +151,18 @@ public final class AccesoProxyServicio {
         return CriptoComun.sha256Hex(leerCertificadoCa().getEncoded());
     }
 
-    private static CertificadoProxyValidador cargarValidador() {
-        return new CertificadoProxyValidador(leerCertificadoCa());
+    private static SSLSocket abrirSocketTls(X509Certificate certificadoCa) throws IOException {
+        String host = VariablesEntornoComun.getOpcional(VARIABLE_HOST_PROXY, HOST_PREDETERMINADO);
+        InetSocketAddress destino = new InetSocketAddress(host, leerPuerto());
+        SSLSocket socket = (SSLSocket) CanalTlsComun.crearFabricaCliente(certificadoCa).createSocket();
+        try {
+            socket.connect(destino, TIEMPO_CONEXION_MILISEGUNDOS);
+            socket.setSoTimeout(TIEMPO_LECTURA_MILISEGUNDOS);
+        } catch (IOException e) {
+            socket.close();
+            throw e;
+        }
+        return socket;
     }
 
     private static X509Certificate leerCertificadoCa() {

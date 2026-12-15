@@ -16,14 +16,16 @@ import java.security.cert.X509Certificate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javax.net.ssl.SSLSocket;
+
 import securevault.comun.AccionPermitida;
 import securevault.comun.CampoMensaje;
 import securevault.comun.CanalCliente;
+import securevault.comun.CanalTlsComun;
 import securevault.comun.CertificadoProxyValidador;
 import securevault.comun.ContextoSesion;
 import securevault.comun.Mensaje;
 import securevault.comun.RegistroOperacionesComun;
-import securevault.comun.SaludoProxyComun;
 import securevault.comun.TransporteTramasComun;
 import securevault.comun.VariablesEntornoComun;
 import securevault.consola.ConfiguracionProxy;
@@ -46,7 +48,7 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
     private static final String CODIGO_NO_LEIDO = "No se leyó el código desde la consola";
     private static final String SIN_VALOR = "-";
     private static final String ACCION_DESCONOCIDA = "BORRAR_TODO";
-    private static final String CERTIFICADO_VALIDO = "Certificado del proxy validado contra la CA";
+    private static final String CERTIFICADO_VALIDO = "Canal TLS establecido; certificado del proxy validado contra la CA";
     private static final String RESPUESTA_LOGIN = "LOGIN: {0} {1}";
     private static final String RESPUESTA_LOGOUT = "LOGOUT: {0} {1}";
     private static final String PROXY_CERRO_CONEXION =
@@ -78,26 +80,27 @@ public final class ClienteDePruebaProxy implements AutoCloseable {
         }
     }
 
-    static Socket abrirSocket() throws IOException {
+    static X509Certificate leerCertificadoCa() throws IOException {
+        try (InputStream archivoCa =
+                new FileInputStream(VariablesEntornoComun.getRequerida(VARIABLE_CERTIFICADO_CA))) {
+            return CertificadoProxyValidador.leerCertificado(archivoCa);
+        }
+    }
+
+    static SSLSocket abrirSocketTls(X509Certificate certificadoCa) throws IOException {
         String direccion = VariablesEntornoComun.getOpcional(VARIABLE_DIRECCION, DIRECCION_PREDETERMINADA);
         int puerto = VariablesEntornoComun.getEnteroOpcional(ConfiguracionProxy.VARIABLE_PUERTO,
                 ConfiguracionProxy.PUERTO_PREDETERMINADO);
-        return new Socket(direccion, puerto);
+        return (SSLSocket) CanalTlsComun.crearFabricaCliente(certificadoCa).createSocket(direccion, puerto);
     }
 
     static ClienteDePruebaProxy conectar() throws IOException {
-        X509Certificate certificadoCa;
-        try (InputStream archivoCa =
-                new FileInputStream(VariablesEntornoComun.getRequerida(VARIABLE_CERTIFICADO_CA))) {
-            certificadoCa = CertificadoProxyValidador.leerCertificado(archivoCa);
-        }
-        Socket socket = abrirSocket();
+        X509Certificate certificadoCa = leerCertificadoCa();
+        SSLSocket socket = abrirSocketTls(certificadoCa);
         try {
-            ClienteDePruebaProxy cliente = new ClienteDePruebaProxy(socket);
-            byte[] saludo = TransporteTramasComun.leer(cliente.entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
-            CertificadoProxyValidador validador = new CertificadoProxyValidador(certificadoCa);
-            PublicKey llavePublicaProxy = validador.validar(SaludoProxyComun.leerCertificado(saludo));
+            PublicKey llavePublicaProxy = CanalTlsComun.negociarConProxy(socket, certificadoCa);
             REGISTRADOR.log(Level.INFO, CERTIFICADO_VALIDO);
+            ClienteDePruebaProxy cliente = new ClienteDePruebaProxy(socket);
             cliente.canal = new CanalCliente(llavePublicaProxy);
             return cliente;
         } catch (IOException | RuntimeException e) {

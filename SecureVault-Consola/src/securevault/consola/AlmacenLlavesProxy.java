@@ -5,10 +5,12 @@ import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.PrivateKey;
-import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
+import javax.net.ssl.SSLServerSocketFactory;
+
 import securevault.comun.AlmacenPkcs12Comun;
+import securevault.comun.CanalTlsComun;
 import securevault.comun.VariablesEntornoComun;
 
 public final class AlmacenLlavesProxy {
@@ -21,11 +23,11 @@ public final class AlmacenLlavesProxy {
     private static final String LLAVE_PROXY_FALTANTE = "El keystore no tiene la llave privada con alias " + ALIAS_PROXY;
 
     private final PrivateKey llavePrivada;
-    private final X509Certificate certificado;
+    private final SSLServerSocketFactory fabricaSocketsTls;
 
-    private AlmacenLlavesProxy(PrivateKey llavePrivada, X509Certificate certificado) {
+    private AlmacenLlavesProxy(PrivateKey llavePrivada, SSLServerSocketFactory fabricaSocketsTls) {
         this.llavePrivada = llavePrivada;
-        this.certificado = certificado;
+        this.fabricaSocketsTls = fabricaSocketsTls;
     }
 
     public static AlmacenLlavesProxy cargar(String rutaAlmacen) {
@@ -33,7 +35,7 @@ public final class AlmacenLlavesProxy {
         try {
             KeyStore almacen = AlmacenPkcs12Comun.cargarAlmacen(Paths.get(rutaAlmacen), contrasena);
             return new AlmacenLlavesProxy(leerLlavePrivada(almacen, contrasena),
-                    (X509Certificate) almacen.getCertificate(ALIAS_PROXY));
+                    CanalTlsComun.crearFabricaServidor(almacen, contrasena));
         } catch (IOException | GeneralSecurityException e) {
             throw new IllegalStateException(ALMACEN_ILEGIBLE, e);
         } finally {
@@ -45,8 +47,8 @@ public final class AlmacenLlavesProxy {
         return llavePrivada;
     }
 
-    public X509Certificate getCertificado() {
-        return certificado;
+    public SSLServerSocketFactory getFabricaSocketsTls() {
+        return fabricaSocketsTls;
     }
 
     private static PrivateKey leerLlavePrivada(KeyStore almacen, char[] contrasena) throws GeneralSecurityException {

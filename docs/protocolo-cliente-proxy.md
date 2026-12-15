@@ -1,13 +1,13 @@
 # Protocolo cliente ↔ proxy (SecureVault)
 
-Responsable: B. Estado: **v2** (sábado 5 de diciembre; módulo común implementado el domingo 6). Cambios de la v2: certificado del proxy firmado por una CA propia, lista blanca de acciones, timeouts y circuit breaker, y manejo de secretos del proxy.
+Responsable: B. Estado: **v3** (15 de diciembre). Cambios de la v3: el saludo propio `CERT1` se reemplazó por **TLS 1.2 real** (`SSLServerSocket` en el proxy y `SSLSocket` en el cliente) y el certificado del proxy se emite ahora con los usos que exige TLS. Cambios de la v2: certificado del proxy firmado por una CA propia, lista blanca de acciones, timeouts y circuit breaker, y manejo de secretos del proxy.
 
 Este documento fija lo que A necesita para programar el cliente de red del cliente JavaFX y lo que B implementa en el proxy (`SecureVault-Consola`). El tramo proxy ↔ servidor ya está definido por C en `securevault.comun.CanalSeguroProxy` y no cambia.
 
 ## 1. Topología
 
 ```
-Cliente JavaFX  ──CERT1 + CLI1 (RSA-OAEP + AES-GCM)──▶  Proxy :8443  ──SV1 (PSK, AES-GCM + HMAC)──▶  Servidor :9443  ──JDBC──▶  MySQL
+Cliente JavaFX  ──TLS 1.2 + CLI1 (RSA-OAEP + AES-GCM)──▶  Proxy :8443  ──SV1 (PSK, AES-GCM + HMAC)──▶  Servidor :9443  ──JDBC──▶  MySQL
 ```
 
 - El cliente solo conoce la IP y el puerto del proxy y el **certificado de la CA de SecureVault** (`ca.cer`), que trae incluido.
@@ -19,7 +19,7 @@ Cliente JavaFX  ──CERT1 + CLI1 (RSA-OAEP + AES-GCM)──▶  Proxy :8443  �
 | Elemento | Quién lo genera | Dónde vive |
 |---|---|---|
 | CA de SecureVault (RSA 3072, `CN=SecureVault CA`) | B, una vez | Llave privada: `ca.p12`, **fuera del repo y fuera de la máquina del proxy**. Certificado público: `ca.cer`, va incluido en el cliente. |
-| Par RSA del proxy (3072 bits) + certificado firmado por la CA (`CN=securevault-proxy`, uso `keyEncipherment`, 365 días) | B, una vez | `proxy.p12` (llave privada + cadena), fuera del repo; su contraseña en una variable de entorno. |
+| Par RSA del proxy (3072 bits) + certificado firmado por la CA (`CN=securevault-proxy`, usos `digitalSignature` + `keyEncipherment`, uso extendido `serverAuth`, 365 días) | B, una vez | `proxy.p12` (llave privada + cadena), fuera del repo; su contraseña en una variable de entorno. |
 | Llave de sesión AES-256 | El cliente, **una nueva por petición** | Solo en memoria (`byte[]`), se borra con `Arrays.fill` al leer la respuesta. |
 | PSK proxy ↔ servidor | Ya definida por C | Variable de entorno `SV_PSK` en proxy y servidor. |
 
@@ -28,33 +28,38 @@ No se usa una CA pública porque el sistema es interno. El certificado de la CA 
 Generación con `keytool` (JDK 8):
 
 ```
-keytool -genkeypair -alias sv-ca -keyalg RSA -keysize 3072 -dname "CN=SecureVault CA" -ext bc:c -validity 365 -storetype PKCS12 -keystore ca.p12
-keytool -genkeypair -alias sv-proxy -keyalg RSA -keysize 3072 -dname "CN=securevault-proxy" -validity 365 -storetype PKCS12 -keystore proxy.p12
+keytool -genkeypair -alias sv-ca -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -dname "CN=SecureVault CA" -ext bc:c -ext ku:c=keyCertSign,cRLSign -validity 365 -storetype PKCS12 -keystore ca.p12
+keytool -genkeypair -alias sv-proxy -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -dname "CN=securevault-proxy" -validity 365 -storetype PKCS12 -keystore proxy.p12
 keytool -certreq -alias sv-proxy -keystore proxy.p12 -file proxy.csr
-keytool -gencert -alias sv-ca -keystore ca.p12 -infile proxy.csr -outfile proxy.cer -ext ku:c=keyEncipherment -validity 365
+keytool -gencert -alias sv-ca -keystore ca.p12 -infile proxy.csr -outfile proxy.cer -sigalg SHA256withRSA -ext ku:c=digitalSignature,keyEncipherment -ext eku=serverAuth -ext san=dns:localhost,ip:127.0.0.1 -validity 365
 keytool -exportcert -alias sv-ca -keystore ca.p12 -rfc -file ca.cer
 keytool -importcert -alias sv-ca -keystore proxy.p12 -file ca.cer
 keytool -importcert -alias sv-proxy -keystore proxy.p12 -file proxy.cer
 ```
 
-## 3. Saludo: el proxy presenta su certificado
-
-Al aceptar una conexión (y después de pasar el rate limiting), el proxy envía **una sola línea** antes de leer cualquier trama:
+## 3. Canal TLS: el proxy presenta su certificado
 
 ```
-CERT1|certificadoDerB64
+keytool (usos del certificado)
+  digitalSignature  → TLS 1.2 con ECDHE_RSA: el proxy firma los parámetros del intercambio de llaves
+  keyEncipherment   → RSA-OAEP: el cliente envuelve la llave de sesión de cada trama CLI1
+  serverAuth        → el certificado solo sirve para identificar a un servidor
 ```
 
-`certificadoDerB64` es el certificado del proxy (`proxy.cer`) en DER y Base64. El cliente lo valida así, y si **cualquier** paso falla cierra la conexión y muestra "No se pudo verificar la identidad del servidor":
+El proxy abre un `SSLServerSocket` (TLS 1.2, `SSLContext` con el `KeyManager` de `proxy.p12`). El cliente abre un `SSLSocket` cuyo `TrustManager` solo confía en `ca.cer` (un almacén de confianza en memoria), como un navegador con su lista de CA. Clase: `securevault.comun.CanalTlsComun`.
+
+En el handshake el proxy envía su cadena (`proxy.cer` + `ca.cer`) y el cliente la valida con PKIX. Después, `CertificadoProxyValidador` repite los controles propios sobre el certificado recibido y, si **cualquier** paso falla, cierra la conexión y muestra "No se pudo verificar la identidad del servidor":
 
 1. `X509Certificate.checkValidity()`: el certificado está vigente.
 2. `certificado.verify(llavePublicaDeLaCA)`: lo firmó la CA de SecureVault (`ca.cer`).
 3. `getSubjectX500Principal().getName()` es exactamente `CN=securevault-proxy`.
-4. `getKeyUsage()` permite `keyEncipherment`.
+4. `getKeyUsage()` permite `digitalSignature` y `keyEncipherment`.
 
-Si es válido, el cliente usa `certificado.getPublicKey()` para envolver las llaves de sesión de todas las tramas de **esa** conexión. Al reconectarse se repite la validación.
+Si es válido, el cliente usa `certificado.getPublicKey()` para envolver las llaves de sesión de todas las tramas de **esa** conexión. Al reconectarse se repite el handshake.
 
-Con esto un proxy malicioso (Man-in-the-Middle) no puede hacerse pasar por el de SecureVault: aunque genere su propio certificado con el mismo CN, no tiene la llave privada de la CA para firmarlo.
+Con esto un proxy malicioso (Man-in-the-Middle) no puede hacerse pasar por el de SecureVault: aunque genere su propio certificado con el mismo CN, no tiene la llave privada de la CA para firmarlo y el handshake falla. En Wireshark el tramo cliente ↔ proxy se ve como `TLSv1.2 Application Data`.
+
+Un certificado emitido con los comandos de la v2 (solo `keyEncipherment`) **no sirve para TLS**: hay que volver a generar `proxy.p12` con los comandos de la sección 2.
 
 ## 4. Petición cliente → proxy
 
@@ -103,7 +108,7 @@ La respuesta usa la misma llave de sesión de la petición y queda ligada a su n
 El proxy funciona como firewall de aplicación con política **Default Deny**: solo pasa lo que cumple todas las reglas.
 
 1. **Rate limiting por IP** antes de leer nada (token bucket) y máximo de conexiones simultáneas por IP.
-2. Envía el saludo `CERT1` (sección 3).
+2. Handshake TLS 1.2 con su certificado (sección 3), con 10 s como máximo; si falla se registra y se cierra la conexión.
 3. **Tamaño máximo de trama: 1 MiB.** Alcanza para el documento de respaldo más grande que acepta Core (512 KB, que tras dos codificaciones Base64 queda en ~940 KB) y está por debajo del tope de 2 MB del servidor.
 4. Formato: 5 campos, versión `CLI1`, nonce con el patrón de Core.
 5. Marca de tiempo dentro de ±30 s del reloj del proxy.
@@ -185,7 +190,7 @@ Implementado el domingo 6 de diciembre para no duplicar código entre Core, Cons
   - `ContextoSesion`: llave de sesión + nonce de una petición; se borra al cerrarlo.
   - `CanalCliente`: lado del cliente; arma tramas `CLI1` y abre `CLI1R`. Define `TAMANO_MAXIMO_TRAMA` (1 MiB).
   - `ReceptorCliente` y `PeticionRecibida`: lado del proxy; abre `CLI1` (pasos 4 a 7 de la sección 6) y arma `CLI1R`.
-  - `SaludoProxy` y `ValidadorCertificadoProxy`: saludo `CERT1` y los 4 pasos de la sección 3.
+  - `CanalTlsComun` y `CertificadoProxyValidador`: canal TLS 1.2 y los 4 pasos de la sección 3.
   - `TransporteTramas`: leer y escribir una trama por línea con tope de tamaño.
   - Internas: `ControlRepeticion` (ventana de tiempo y nonces, compartida por los dos tramos), `CuerpoCifrado`, `FormatoTrama` y `FormatoTramaCliente`.
 - **Certificados:** se generan a mano con los comandos `keytool` de la sección 2, en una carpeta fuera del repo.

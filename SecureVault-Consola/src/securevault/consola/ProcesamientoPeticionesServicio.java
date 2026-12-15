@@ -15,17 +15,10 @@ final class ProcesamientoPeticionesServicio {
 
     private final ReceptorCliente receptorCliente;
     private final ReenvioServidorServicio reenvioServicio;
-    private final byte[] saludo;
 
-    ProcesamientoPeticionesServicio(ReceptorCliente receptorCliente, ReenvioServidorServicio reenvioServicio,
-            byte[] saludo) {
+    ProcesamientoPeticionesServicio(ReceptorCliente receptorCliente, ReenvioServidorServicio reenvioServicio) {
         this.receptorCliente = receptorCliente;
         this.reenvioServicio = reenvioServicio;
-        this.saludo = saludo.clone();
-    }
-
-    byte[] getSaludo() {
-        return saludo.clone();
     }
 
     byte[] procesar(byte[] trama, String ipCliente) {

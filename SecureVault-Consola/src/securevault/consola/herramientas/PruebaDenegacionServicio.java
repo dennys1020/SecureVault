@@ -5,17 +5,20 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javax.net.ssl.SSLSocket;
+
 import securevault.comun.AccionPermitida;
 import securevault.comun.CampoMensaje;
-import securevault.comun.CanalCliente;
+import securevault.comun.CanalTlsComun;
 import securevault.comun.Mensaje;
 import securevault.comun.RegistroOperacionesComun;
-import securevault.comun.TransporteTramasComun;
+import securevault.comun.ViolacionSeguridadExcepcion;
 
 public final class PruebaDenegacionServicio {
 
@@ -28,7 +31,7 @@ public final class PruebaDenegacionServicio {
     private static final int INDICE_PRUEBA = 0;
     private static final int CANTIDAD_PETICIONES_INUNDACION = 30;
     private static final int CANTIDAD_CONEXIONES_INUNDACION = 20;
-    private static final int TIEMPO_SALUDO_MILISEGUNDOS = 2 * 1000;
+    private static final int TIEMPO_NEGOCIACION_MILISEGUNDOS = 2 * 1000;
     private static final int SEGUNDOS_MAXIMOS_TRAMA_LENTA = 30;
     private static final int UN_SEGUNDO_MILISEGUNDOS = 1000;
     private static final int FIN_DE_FLUJO = -1;
@@ -76,13 +79,14 @@ public final class PruebaDenegacionServicio {
     }
 
     private static void abrirConexionesSimultaneas() throws IOException {
+        X509Certificate certificadoCa = ClienteDePruebaProxy.leerCertificadoCa();
         List<Socket> sockets = new ArrayList<>();
         int cantidadAceptadas = 0;
         try {
             for (int intento = 0; intento < CANTIDAD_CONEXIONES_INUNDACION; intento++) {
-                Socket socket = ClienteDePruebaProxy.abrirSocket();
+                SSLSocket socket = ClienteDePruebaProxy.abrirSocketTls(certificadoCa);
                 sockets.add(socket);
-                if (recibeSaludo(socket)) {
+                if (completaNegociacion(socket, certificadoCa)) {
                     cantidadAceptadas++;
                 }
             }
@@ -99,10 +103,11 @@ public final class PruebaDenegacionServicio {
     private static void enviarTramaLenta() throws IOException {
         int segundosTranscurridos = 0;
         boolean estaAbierto = true;
-        try (Socket socket = ClienteDePruebaProxy.abrirSocket()) {
+        X509Certificate certificadoCa = ClienteDePruebaProxy.leerCertificadoCa();
+        try (SSLSocket socket = ClienteDePruebaProxy.abrirSocketTls(certificadoCa)) {
+            CanalTlsComun.negociarConProxy(socket, certificadoCa);
             InputStream entrada = socket.getInputStream();
             OutputStream salida = socket.getOutputStream();
-            TransporteTramasComun.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA);
             socket.setSoTimeout(UN_SEGUNDO_MILISEGUNDOS);
             while (estaAbierto && segundosTranscurridos < SEGUNDOS_MAXIMOS_TRAMA_LENTA) {
                 estaAbierto = enviarUnByte(salida) && sigueAbierta(entrada);
@@ -125,15 +130,15 @@ public final class PruebaDenegacionServicio {
         return esRespondida;
     }
 
-    private static boolean recibeSaludo(Socket socket) throws IOException {
-        boolean esRecibido = true;
-        socket.setSoTimeout(TIEMPO_SALUDO_MILISEGUNDOS);
+    private static boolean completaNegociacion(SSLSocket socket, X509Certificate certificadoCa) throws IOException {
+        boolean esAceptada = true;
+        socket.setSoTimeout(TIEMPO_NEGOCIACION_MILISEGUNDOS);
         try {
-            TransporteTramasComun.leer(socket.getInputStream(), CanalCliente.TAMANO_MAXIMO_TRAMA);
-        } catch (IOException e) {
-            esRecibido = false;
+            CanalTlsComun.negociarConProxy(socket, certificadoCa);
+        } catch (IOException | ViolacionSeguridadExcepcion e) {
+            esAceptada = false;
         }
-        return esRecibido;
+        return esAceptada;
     }
 
     private static boolean enviarUnByte(OutputStream salida) {

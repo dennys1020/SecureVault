@@ -203,15 +203,15 @@ Código compartido por Core, Consola y Cliente, para no duplicarlo. Cada compone
 | `AccionPermitida` | Lista blanca de acciones. El servidor la usa para los permisos por rol y el proxy para rechazar cualquier otra. |
 | `TransporteTramas` | Leer y escribir una trama por línea, con tope de tamaño. |
 | `VariablesEntorno` | Leer la configuración (y las llaves en Base64) desde variables de entorno; la usan Core y el proxy. |
-| `SaludoProxy`, `ValidadorCertificadoProxy` | Saludo `CERT1` y validación del certificado del proxy contra la CA. |
+| `CanalTlsComun`, `CertificadoProxyValidador` | Canal TLS 1.2 (`SSLServerSocket` / `SSLSocket`) y validación del certificado del proxy contra la CA. |
 | `CifradoHibrido`, `ContextoSesion`, `CanalCliente`, `ReceptorCliente`, `PeticionRecibida` | Cifrado híbrido del tramo cliente ↔ proxy (`CLI1` / `CLI1R`). |
 
 ### Uso desde el cliente (A)
 ```java
-// Al conectar: validar el certificado del proxy
-ValidadorCertificadoProxy validador = new ValidadorCertificadoProxy(ValidadorCertificadoProxy.leerCertificado(archivoCaCer));
-PublicKey llaveProxy = validador.validar(SaludoProxy.leerCertificado(TransporteTramas.leer(entrada, CanalCliente.TAMANO_MAXIMO_TRAMA)));
-CanalCliente canal = new CanalCliente(llaveProxy);
+// Al conectar: handshake TLS y validación del certificado del proxy
+X509Certificate certificadoCa = CertificadoProxyValidador.leerCertificado(archivoCaCer);
+SSLSocket socket = (SSLSocket) CanalTlsComun.crearFabricaCliente(certificadoCa).createSocket(host, puerto);
+CanalCliente canal = new CanalCliente(CanalTlsComun.negociarConProxy(socket, certificadoCa));
 
 // En cada petición: llave de sesión nueva, se borra al salir del try
 try (ContextoSesion contexto = ContextoSesion.nuevo()) {
@@ -223,7 +223,7 @@ Si cualquier paso lanza `ExcepcionSeguridad`, el cliente cierra la conexión y m
 
 ## SecureVault-Consola (proxy)
 
-Escucha en el puerto 8443, presenta su certificado (`CERT1`), abre las tramas del cliente, aplica la lista blanca de acciones, sobrescribe `ipCliente` con la IP real y reenvía cada petición al servidor con `CanalSeguroProxy`. Cualquier trama inválida se registra en la consola (fecha, IP y motivo) y la conexión se cierra sin responder.
+Escucha con TLS 1.2 en el puerto 8443, presenta su certificado en el handshake, abre las tramas del cliente, aplica la lista blanca de acciones, sobrescribe `ipCliente` con la IP real y reenvía cada petición al servidor con `CanalSeguroProxy`. Cualquier trama inválida se registra en la consola (fecha, IP y motivo) y la conexión se cierra sin responder.
 
 ### Ejecutar
 Primero genera los certificados (ver abajo). Luego define las variables en la terminal donde vas a arrancar el proxy, o en un archivo `entorno-proxy.ps1` fuera del control de versiones (el `.gitignore` ya excluye `entorno*.ps1`):
@@ -264,14 +264,13 @@ java -cp SecureVault-Consola\out securevault.consola.herramientas.PruebaDenegaci
 Resultados esperados: la conexión se corta tras unas 10 peticiones; de 20 conexiones solo se aceptan 5; la trama lenta se corta a los 10 s. Cada rechazo aparece en la consola del proxy.
 
 ### Protocolo cliente ↔ proxy
-Cifrado híbrido (RSA-OAEP con SHA-256 + AES-256/GCM con una llave de sesión nueva por petición), una línea por mensaje:
+Dentro de un canal TLS 1.2 (el proxy se identifica con un certificado firmado por la CA de SecureVault), cifrado híbrido (RSA-OAEP con SHA-256 + AES-256/GCM con una llave de sesión nueva por petición), una línea por mensaje:
 ```
-CERT1|certificadoDerB64            (el proxy se identifica con un certificado firmado por la CA de SecureVault)
 CLI1|marcaTiempoMs|nonceB64|llaveEnvueltaB64|cuerpoB64
 CLI1R|marcaTiempoMs|cuerpoB64
 ```
 Detalle de los campos, validaciones del proxy, catálogo de acciones y variables de entorno: [`docs/protocolo-cliente-proxy.md`](docs/protocolo-cliente-proxy.md).
 
 ### Certificados
-Se generan a mano con `keytool` (JDK 8) en una carpeta fuera del repo, por ejemplo `C:\SecureVault-llaves`, con los comandos de la sección 2 de [`docs/protocolo-cliente-proxy.md`](docs/protocolo-cliente-proxy.md). `keytool` pide la contraseña de cada almacén.
+Se generan a mano con `keytool` (JDK 8) en una carpeta fuera del repo, por ejemplo `C:\SecureVault-llaves`, con los comandos de la sección 2 de [`docs/protocolo-cliente-proxy.md`](docs/protocolo-cliente-proxy.md). `keytool` pide la contraseña de cada almacén. Si tu `proxy.p12` se generó con los comandos anteriores (solo `keyEncipherment`), vuelve a generarlo: TLS exige `digitalSignature` y `serverAuth`.
 Pide dos contraseñas (CA y proxy) y genera `ca.p12`, `ca.cer`, `proxy.p12` y `proxy.cer` en una carpeta fuera del repo. `ca.cer` va al cliente, `proxy.p12` al proxy y `ca.p12` se guarda aparte.

@@ -11,6 +11,9 @@ import java.net.SocketTimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLSocket;
+
 import securevault.comun.CanalCliente;
 import securevault.comun.TransporteTramasComun;
 import securevault.comun.ValidacionExcepcion;
@@ -23,12 +26,15 @@ final class TareaSesionCliente implements Runnable {
     private static final String CLIENTE_CERRO_CONEXION = "{0} cerró la conexión";
     private static final String CONEXION_TERMINADA = "{0} conexión terminada: {1}";
     private static final String TIEMPO_AGOTADO = "tiempo agotado (inactividad o trama demasiado lenta)";
+    private static final String NEGOCIACION_TLS_FALLIDA =
+            "negociación TLS fallida (protocolo o certificado no aceptado)";
+    private static final int TIEMPO_NEGOCIACION_TLS_MILISEGUNDOS = 10 * 1000;
 
-    private final Socket socket;
+    private final SSLSocket socket;
     private final ProcesamientoPeticionesServicio procesamientoPeticionesServicio;
     private final AccesoConexionValidador accesoValidador;
 
-    TareaSesionCliente(Socket socket, ProcesamientoPeticionesServicio procesamientoPeticionesServicio,
+    TareaSesionCliente(SSLSocket socket, ProcesamientoPeticionesServicio procesamientoPeticionesServicio,
             AccesoConexionValidador accesoValidador) {
         this.socket = socket;
         this.procesamientoPeticionesServicio = procesamientoPeticionesServicio;
@@ -43,9 +49,9 @@ final class TareaSesionCliente implements Runnable {
     public void run() {
         String ipCliente = socket.getInetAddress().getHostAddress();
         try (Socket conexion = socket) {
+            negociarTls();
             EntradaConPlazo entradaConPlazo = new EntradaConPlazo(conexion);
             OutputStream salida = new BufferedOutputStream(conexion.getOutputStream());
-            TransporteTramasComun.escribir(salida, procesamientoPeticionesServicio.getSaludo());
             atenderPeticiones(entradaConPlazo, salida, ipCliente);
         } catch (ViolacionSeguridadExcepcion e) {
             registrarRechazo(ipCliente, e.getDetalleInterno());
@@ -53,6 +59,8 @@ final class TareaSesionCliente implements Runnable {
             registrarRechazo(ipCliente, e.getMessage());
         } catch (SocketTimeoutException e) {
             registrarRechazo(ipCliente, TIEMPO_AGOTADO);
+        } catch (SSLException e) {
+            registrarRechazo(ipCliente, NEGOCIACION_TLS_FALLIDA);
         } catch (EOFException e) {
             REGISTRADOR.log(Level.INFO, CLIENTE_CERRO_CONEXION, ipCliente);
         } catch (IOException e) {
@@ -60,6 +68,11 @@ final class TareaSesionCliente implements Runnable {
         } finally {
             accesoValidador.liberarConexion(ipCliente);
         }
+    }
+
+    private void negociarTls() throws IOException {
+        socket.setSoTimeout(TIEMPO_NEGOCIACION_TLS_MILISEGUNDOS);
+        socket.startHandshake();
     }
 
     private void atenderPeticiones(EntradaConPlazo entradaConPlazo, OutputStream salida, String ipCliente)

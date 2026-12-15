@@ -6,7 +6,6 @@ import java.util.logging.Logger;
 import securevault.comun.CanalSeguroProxy;
 import securevault.comun.ReceptorCliente;
 import securevault.comun.RegistroOperacionesComun;
-import securevault.comun.SaludoProxyComun;
 
 public final class ProxyAplicacion {
 
@@ -34,8 +33,7 @@ public final class ProxyAplicacion {
         ReenvioServidorServicio reenvioServicio = new ReenvioServidorServicio(configuracion,
                 CanalSeguroProxy.desdeEntorno());
         ProcesamientoPeticionesServicio procesamientoPeticionesServicio = new ProcesamientoPeticionesServicio(
-                new ReceptorCliente(almacen.getLlavePrivada()), reenvioServicio,
-                SaludoProxyComun.crear(almacen.getCertificado()));
-        new ServidorProxy(configuracion, procesamientoPeticionesServicio).escuchar();
+                new ReceptorCliente(almacen.getLlavePrivada()), reenvioServicio);
+        new ServidorProxy(configuracion, almacen.getFabricaSocketsTls(), procesamientoPeticionesServicio).escuchar();
     }
 }
