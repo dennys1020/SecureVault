@@ -10,6 +10,8 @@ import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.security.cert.CertificateEncodingException;
+import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.logging.Logger;
 
@@ -18,6 +20,7 @@ import securevault.comun.CampoMensaje;
 import securevault.comun.CanalCliente;
 import securevault.comun.CertificadoProxyValidador;
 import securevault.comun.ContextoSesion;
+import securevault.comun.CriptoComun;
 import securevault.comun.Mensaje;
 import securevault.comun.RegistroOperacionesComun;
 import securevault.comun.Rol;
@@ -149,10 +152,18 @@ public final class AccesoProxyServicio {
         }
     }
 
+    static String huellaCa() throws CertificateEncodingException {
+        return CriptoComun.sha256Hex(leerCertificadoCa().getEncoded());
+    }
+
     private static CertificadoProxyValidador cargarValidador() {
+        return new CertificadoProxyValidador(leerCertificadoCa());
+    }
+
+    private static X509Certificate leerCertificadoCa() {
         String ruta = VariablesEntornoComun.getOpcional(VARIABLE_CERTIFICADO_CA, CERTIFICADO_CA_PREDETERMINADO);
         try (InputStream entrada = Files.newInputStream(Paths.get(ruta))) {
-            return new CertificadoProxyValidador(CertificadoProxyValidador.leerCertificado(entrada));
+            return CertificadoProxyValidador.leerCertificado(entrada);
         } catch (IOException | IllegalArgumentException e) {
             throw new ValidacionExcepcion(CA_ILEGIBLE);
         }

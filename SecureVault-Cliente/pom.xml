@@ -11,14 +11,52 @@
     <artifactId>securevault-cliente</artifactId>
 
     <properties>
+        <securevault.buildDirectory>${project.basedir}/target</securevault.buildDirectory>
         <securevault.mainClass>securevault.cliente.aplicacion.ClienteAplicacion</securevault.mainClass>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>5.18.0</version>
+        </dependency>
+    </dependencies>
+
     <build>
+        <directory>${securevault.buildDirectory}</directory>
         <resources>
             <resource>
                 <directory>${project.basedir}/resources</directory>
             </resource>
         </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 </project>

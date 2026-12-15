@@ -12,9 +12,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 
 import securevault.cliente.aplicacion.ValidacionManejador;
-import securevault.cliente.componente.CampoSecreto;
 import securevault.cliente.componente.TecladoVirtual;
-import securevault.cliente.dominio.CredencialesAlmacen;
 import securevault.cliente.dominio.FilaVista;
 import securevault.cliente.dominio.OrdenRevisada;
 import securevault.cliente.dominio.SolicitudDecision;
@@ -30,7 +28,7 @@ public final class PanelAutorizadorControlador extends PanelRolControlador {
     private static final String TITULO_RECHAZO = "Confirmar rechazo";
     private static final String ETIQUETA_ORDEN = "Orden #";
     private static final String DATOS_INCOMPLETOS =
-            "Escribe la contraseña del almacén y el código de seis dígitos que llegó a tu correo.";
+            "Escribe el código de seis dígitos que llegó a tu correo.";
     private static final String BOTON_ENVIAR_CODIGO = "Enviar código a mi correo";
     private static final String ENVIANDO_CODIGO = "Enviando el código a tu correo…";
     private static final String CODIGO_ENVIADO = "Enviamos un código a %s. Escríbelo con el teclado numérico.";
@@ -102,33 +100,31 @@ public final class PanelAutorizadorControlador extends PanelRolControlador {
     private void decidir(Decision decision) {
         OrdenRevisada orden = ordenRevisada;
         boolean esDecidible = orden != null && orden.esDecidible();
-        if (!esDecidible || !estaListoParaFirmar()) {
+        if (!esDecidible) {
             return;
         }
         String titulo = decision == Decision.APROBADA ? TITULO_APROBACION : TITULO_RECHAZO;
-        CampoSecreto campoSecretoAlmacen = crearCampoContrasenaAlmacen();
         TecladoVirtual tecladoVirtualPin = new TecladoVirtual();
         Button botonEnviarCodigo = new Button(BOTON_ENVIAR_CODIGO);
         Dialog<ButtonType> dialogo = crearDialogo(titulo, new Label(ETIQUETA_ORDEN + orden.getId()),
-                crearEntradaContrasena(campoSecretoAlmacen), botonEnviarCodigo, tecladoVirtualPin);
+                botonEnviarCodigo, tecladoVirtualPin);
         botonEnviarCodigo.setOnAction(evento -> solicitarCodigo(dialogo, botonEnviarCodigo));
         getBotonAceptar(dialogo).addEventFilter(ActionEvent.ACTION, evento -> {
-            if (campoSecretoAlmacen.estaVacio() || !tecladoVirtualPin.estaCompleto()) {
+            if (!tecladoVirtualPin.estaCompleto()) {
                 dialogo.setHeaderText(DATOS_INCOMPLETOS);
                 evento.consume();
             }
         });
         if (!fueAceptado(dialogo)) {
-            campoSecretoAlmacen.limpiarSecreto();
             tecladoVirtualPin.limpiarPin();
             return;
         }
-        CredencialesAlmacen credenciales = crearCredenciales(campoSecretoAlmacen);
         SolicitudDecision solicitud = new SolicitudDecision();
         solicitud.setOrden(orden);
         solicitud.setDecision(decision);
         solicitud.setPin(tecladoVirtualPin.consumir());
-        ejecutar(AccionPermitida.DECIDIR_ORDEN, () -> operaciones.decidir(solicitud, credenciales), estado -> {
+        ejecutar(AccionPermitida.DECIDIR_ORDEN,
+                () -> operaciones.decidir(solicitud), estado -> {
             limpiarFilas();
             ValidacionManejador.mostrarExito(etiquetaEstado, String.format(DECISION_REGISTRADA, estado));
         });

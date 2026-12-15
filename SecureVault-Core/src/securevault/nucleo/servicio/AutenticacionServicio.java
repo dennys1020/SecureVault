@@ -163,9 +163,19 @@ public final class AutenticacionServicio {
     }
 
     public Mensaje registrarLlavePublica(Sesion sesion, Mensaje peticion) throws OperacionExcepcion {
-        LlavePublicaRsa llavePublica = new LlavePublicaRsa(peticion.getTexto(CampoMensaje.LLAVE_PUBLICA));
-        if (!usuarioRepositorio.guardarLlavePublicaSiFalta(sesion.getIdUsuario(), llavePublica.aBase64())) {
-            throw new ViolacionSeguridadExcepcion(LLAVE_YA_REGISTRADA, INTENTO_REEMPLAZO_LLAVE);
+        LlavePublicaRsa llavePublica = new LlavePublicaRsa(
+                peticion.getTexto(CampoMensaje.LLAVE_PUBLICA));
+        String llave = llavePublica.aBase64();
+        long idUsuario = sesion.getIdUsuario();
+        if (!usuarioRepositorio.guardarLlavePublicaSiFalta(idUsuario, llave)) {
+            Optional<String> registrada = usuarioRepositorio.buscarPorId(idUsuario)
+                    .filter(UsuarioRegistrado::esActivo)
+                    .map(UsuarioRegistrado::getLlavePublica);
+            if (registrada.filter(llave::equals).isPresent()) {
+                return Mensaje.correcto();
+            }
+            throw new ViolacionSeguridadExcepcion(
+                    LLAVE_YA_REGISTRADA, INTENTO_REEMPLAZO_LLAVE);
         }
         bitacoraSeguridadRepositorio.registrarEvento(RegistroBitacora.paraSesion(sesion, ACCION_REGISTRAR_LLAVE,
                 LLAVE_REGISTRADA));
