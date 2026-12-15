@@ -1,5 +1,6 @@
 package securevault.nucleo.correo;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Base64;
@@ -71,8 +72,13 @@ public final class NotificadorCorreoServicio {
         String mensajeMime = construirMensaje(destinatario, new String(codigo), proposito);
         String correoEnmascarado = enmascarar(destinatario);
         Future<?> envio = hiloEnvio.submit(() -> {
-            clienteSmtp.enviar(destinatario, mensajeMime);
-            REGISTRADOR.log(Level.INFO, CORREO_ENVIADO, correoEnmascarado);
+            try {
+                clienteSmtp.enviar(destinatario, mensajeMime);
+                REGISTRADOR.log(Level.INFO, CORREO_ENVIADO, correoEnmascarado);
+            } catch (IOException | RuntimeException e) {
+                REGISTRADOR.log(Level.WARNING, CORREO_FALLIDO, e.getMessage());
+                throw e;
+            }
             return null;
         });
         esperarEnvio(envio, correoEnmascarado);
@@ -94,7 +100,6 @@ public final class NotificadorCorreoServicio {
         } catch (TimeoutException e) {
             REGISTRADOR.log(Level.INFO, CORREO_EN_CURSO, correoEnmascarado);
         } catch (ExecutionException e) {
-            REGISTRADOR.log(Level.WARNING, CORREO_FALLIDO, e.getCause().getMessage());
             throw new ValidacionExcepcion(ENVIO_FALLIDO);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

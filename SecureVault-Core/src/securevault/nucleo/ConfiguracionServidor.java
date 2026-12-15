@@ -24,7 +24,7 @@ public final class ConfiguracionServidor {
     private static final String VARIABLE_PUERTO_SMTP = "SV_SMTP_PUERTO";
     private static final int PUERTO_SMTP_PREDETERMINADO = 465;
     private static final String VARIABLE_CORREO_REMITENTE = "SV_CORREO_REMITENTE";
-    private static final String CORREO_REMITENTE_PREDETERMINADO = "sistemapp@gmail.com";
+    private static final String CORREO_REMITENTE_PREDETERMINADO = "sistemapp256@gmail.com";
     private static final String VARIABLE_CONTRASENA_CORREO = "SV_CORREO_CONTRASENA";
     private static final String PATRON_ESPACIOS = "\\s";
     private static final String SIN_ESPACIOS = "";

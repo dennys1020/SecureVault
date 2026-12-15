@@ -81,7 +81,7 @@ public final class CodigoVerificacionServicio {
         private final long emitidoEn;
         private int intentosRestantes = INTENTOS_PERMITIDOS;
 
-        private CodigoPendiente(String hash, long emitidoEn) {
+        CodigoPendiente(String hash, long emitidoEn) {
             this.hash = hash;
             this.emitidoEn = emitidoEn;
         }

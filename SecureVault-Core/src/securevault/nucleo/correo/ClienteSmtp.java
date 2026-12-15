@@ -99,7 +99,7 @@ public final class ClienteSmtp {
         private final BufferedReader lector;
         private final OutputStream salida;
 
-        private Conversacion(BufferedReader lector, OutputStream salida) {
+        Conversacion(BufferedReader lector, OutputStream salida) {
             this.lector = lector;
             this.salida = salida;
         }
