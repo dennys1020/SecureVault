@@ -26,7 +26,7 @@ En las máquinas de destino solo se requieren los archivos de ejecución.
 
 | Computadora | JAR generado | Archivos adicionales |
 |---|---|---|
-| Cliente | `SecureVault-Cliente/target/securevault-cliente-1.0-SNAPSHOT.jar` | Certificado público `ca.cer` y almacenes PKCS12 de los usuarios que firman |
+| Cliente | `SecureVault-Cliente/target/securevault-cliente-1.0-SNAPSHOT.jar` | Certificado público `ca.cer`. La firma automática requiere Windows. |
 | Proxy | `SecureVault-Consola/target/securevault-proxy-1.0-SNAPSHOT.jar` | `proxy.p12` firmado por la CA de SecureVault |
 | Servidor central y MySQL | `SecureVault-Core/target/securevault-core-1.0-SNAPSHOT.jar` | Script de base de datos `securevault.sql` (se entrega por separado, no está en el repo) |
 
@@ -112,17 +112,20 @@ con el JAR, usa una ruta absoluta en `SV_CLIENTE_CA`.
 
 ### Llaves de usuario y operaciones
 
-Cada usuario que firme necesita su propio almacén PKCS12. Si todavía no tiene
-uno, puede crearlo con el JDK 8 en una carpeta local fuera del repositorio:
+El cliente prepara la firma al crear o decidir una orden por primera vez.
+Windows protege la clave privada en el perfil local. El cliente registra la
+clave pública en el servidor para que este pueda verificar las firmas.
+
+Si la cuenta ya tiene una firma registrada, importa su PKCS12 original desde
+el mismo perfil de Windows. Usa el mismo certificado que tiene configurado
+el cliente. El comando solicita la contraseña del PKCS12 y conserva el archivo
+de origen.
 
 ```powershell
-& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -alias firma -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -storetype PKCS12 -keystore "$env:USERPROFILE\securevault-usuario.p12"
+& "$env:JAVA_HOME\bin\java.exe" -cp .\securevault-cliente-1.0-SNAPSHOT.jar `
+    securevault.cliente.seguridad.AlmacenLlavesLocalServicio operador2 `
+    .\ca.cer "$env:USERPROFILE\operador2.p12" firma
 ```
-
-En el cliente, selecciona **Usar almacén PKCS12**, elige el archivo y escribe su
-alias. Usa **Registrar llave pública** la primera vez. El servidor permite una
-llave pública por cuenta. El cliente solicita la contraseña del almacén al
-registrar o firmar.
 
 - **Operador**. Crea una orden con monto, beneficiario, descripción y respaldo
   de 1 byte a 512 KB. Consulta su estado desde **Mis órdenes**.

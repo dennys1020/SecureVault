@@ -17,10 +17,6 @@ public final class FilaVista {
         this.id = id;
     }
 
-    public String getTitulo() {
-        return titulo;
-    }
-
     public void setTitulo(String titulo) {
         this.titulo = titulo;
     }

@@ -9,9 +9,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.TextField;
 
 import securevault.cliente.aplicacion.ValidacionManejador;
-import securevault.cliente.componente.CampoSecreto;
 import securevault.cliente.dominio.BorradorOrden;
-import securevault.cliente.dominio.CredencialesAlmacen;
 import securevault.comun.AccionPermitida;
 
 public final class PanelOperadorControlador extends PanelRolControlador {
@@ -27,39 +25,33 @@ public final class PanelOperadorControlador extends PanelRolControlador {
 
     @FXML
     private void manejarCrearOrden() {
-        if (!estaListoParaFirmar()) {
-            return;
-        }
         TextField campoTextoMonto = crearCampo(INDICACION_MONTO);
         TextField campoTextoBeneficiario = crearCampo(INDICACION_BENEFICIARIO);
         TextField campoTextoDescripcion = crearCampo(INDICACION_DESCRIPCION);
         TextField campoTextoRespaldo = crearCampo(INDICACION_RESPALDO);
-        CampoSecreto campoSecretoAlmacen = crearCampoContrasenaAlmacen();
         Dialog<ButtonType> dialogo = crearDialogo(TITULO_CREAR_ORDEN, campoTextoMonto, campoTextoBeneficiario,
-                campoTextoDescripcion, crearSelectorArchivo(campoTextoRespaldo, TITULO_SELECTOR_RESPALDO),
-                crearEntradaContrasena(campoSecretoAlmacen));
+                campoTextoDescripcion,
+                crearSelectorArchivo(campoTextoRespaldo,
+                        TITULO_SELECTOR_RESPALDO));
         exigirCampos(dialogo, campoTextoMonto.textProperty().isEmpty()
                 .or(campoTextoBeneficiario.textProperty().isEmpty())
                 .or(campoTextoDescripcion.textProperty().isEmpty())
-                .or(campoTextoRespaldo.textProperty().isEmpty())
-                .or(campoSecretoAlmacen.textProperty().isEmpty()));
+                .or(campoTextoRespaldo.textProperty().isEmpty()));
         if (!fueAceptado(dialogo)) {
-            campoSecretoAlmacen.limpiarSecreto();
             return;
         }
         BorradorOrden borrador = new BorradorOrden();
         try {
             borrador.setRutaRespaldo(Paths.get(campoTextoRespaldo.getText().trim()));
         } catch (InvalidPathException e) {
-            campoSecretoAlmacen.limpiarSecreto();
             ValidacionManejador.mostrarError(etiquetaEstado, RUTA_RESPALDO_INVALIDA);
             return;
         }
         borrador.setMonto(campoTextoMonto.getText().trim());
         borrador.setBeneficiario(campoTextoBeneficiario.getText().trim());
         borrador.setDescripcion(campoTextoDescripcion.getText().trim());
-        CredencialesAlmacen credenciales = crearCredenciales(campoSecretoAlmacen);
-        ejecutar(AccionPermitida.CREAR_ORDEN, () -> operaciones.crearOrden(borrador, credenciales), idOrden -> {
+        ejecutar(AccionPermitida.CREAR_ORDEN,
+                () -> operaciones.crearOrden(borrador), idOrden -> {
             limpiarFilas();
             ValidacionManejador.mostrarExito(etiquetaEstado, String.format(ORDEN_REGISTRADA, idOrden));
         });

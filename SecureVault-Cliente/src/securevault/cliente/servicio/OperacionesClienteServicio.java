@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
+import java.security.KeyPair;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
@@ -13,7 +14,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import securevault.cliente.dominio.BorradorOrden;
-import securevault.cliente.dominio.CredencialesAlmacen;
 import securevault.cliente.dominio.FilaVista;
 import securevault.cliente.dominio.OrdenRevisada;
 import securevault.cliente.dominio.SolicitudDecision;
@@ -81,25 +81,24 @@ public final class OperacionesClienteServicio {
         this.sesion = sesion;
     }
 
-    public void registrarLlave(CredencialesAlmacen credenciales) throws IOException, GeneralSecurityException {
-        PublicKey llavePublica = AlmacenLlavesLocalServicio.obtenerLlavePublica(credenciales);
-        Mensaje peticion = new Mensaje()
-                .poner(CampoMensaje.LLAVE_PUBLICA, CriptoComun.aBase64(llavePublica.getEncoded()));
-        sesion.solicitar(AccionPermitida.REGISTRAR_LLAVE, peticion).limpiar();
-        sesion.setLlaveRegistrada(true);
-    }
-
-    public void generarYRegistrarLlave(CredencialesAlmacen credenciales)
+    private byte[] firmar(byte[] datos)
             throws IOException, GeneralSecurityException {
-        try {
-            AlmacenLlavesLocalServicio.generarAlmacen(credenciales, sesion.getNombreUsuario());
-            registrarLlave(credenciales);
-        } finally {
-            credenciales.borrarContrasena();
+        boolean registrada = sesion.tieneLlaveRegistrada();
+        KeyPair par = AlmacenLlavesLocalServicio.obtener(
+                sesion.getNombreUsuario(), AccesoProxyServicio.huellaCa(),
+                !registrada);
+        if (!registrada) {
+            Mensaje peticion = new Mensaje().poner(CampoMensaje.LLAVE_PUBLICA,
+                    CriptoComun.aBase64(par.getPublic().getEncoded()));
+            Mensaje respuesta = sesion.solicitar(
+                    AccionPermitida.REGISTRAR_LLAVE, peticion);
+            respuesta.limpiar();
+            sesion.setLlaveRegistrada(true);
         }
+        return FirmaRsaComun.firmar(par.getPrivate(), datos);
     }
 
-    public String crearOrden(BorradorOrden borrador, CredencialesAlmacen credenciales)
+    public String crearOrden(BorradorOrden borrador)
             throws IOException, GeneralSecurityException {
         byte[] documento = null;
         try {
@@ -113,7 +112,7 @@ public final class OperacionesClienteServicio {
             datosFirma.setDescripcion(new Descripcion(borrador.getDescripcion()));
             datosFirma.setHashDocumento(CriptoComun.sha256Hex(documento));
             datosFirma.setMarcaTiempo(MarcaTiempo.desdeMilisegundosAlmacenados(marcaTiempo));
-            byte[] firma = AlmacenLlavesLocalServicio.firmar(credenciales, DatosFirmadosComun.paraOrden(datosFirma));
+            byte[] firma = firmar(DatosFirmadosComun.paraOrden(datosFirma));
             Mensaje peticion = new Mensaje()
                     .poner(CampoMensaje.MONTO, monto.aTextoCanonico())
                     .poner(CampoMensaje.BENEFICIARIO, borrador.getBeneficiario())
@@ -128,7 +127,6 @@ public final class OperacionesClienteServicio {
                 respuesta.limpiar();
             }
         } finally {
-            credenciales.borrarContrasena();
             if (documento != null) {
                 Arrays.fill(documento, BYTE_CERO);
             }
@@ -187,7 +185,7 @@ public final class OperacionesClienteServicio {
         }
     }
 
-    public String decidir(SolicitudDecision solicitud, CredencialesAlmacen credenciales)
+    public String decidir(SolicitudDecision solicitud)
             throws IOException, GeneralSecurityException {
         Mensaje peticion = new Mensaje();
         try {
@@ -202,8 +200,7 @@ public final class OperacionesClienteServicio {
             datosFirma.setAutorizador(new NombreUsuario(sesion.getNombreUsuario()));
             datosFirma.setHuellaFirmaSolicitante(orden.getHuellaFirma());
             datosFirma.setMarcaTiempo(MarcaTiempo.desdeMilisegundosAlmacenados(marcaTiempo));
-            byte[] firma = AlmacenLlavesLocalServicio.firmar(credenciales,
-                    DatosFirmadosComun.paraDecision(datosFirma));
+            byte[] firma = firmar(DatosFirmadosComun.paraDecision(datosFirma));
             peticion.poner(CampoMensaje.ID_ORDEN, orden.getId())
                     .poner(CampoMensaje.DECISION, solicitud.getDecision().getCodigo())
                     .poner(CampoMensaje.MARCA_TIEMPO, marcaTiempo)
@@ -217,7 +214,6 @@ public final class OperacionesClienteServicio {
             }
         } finally {
             peticion.limpiar();
-            credenciales.borrarContrasena();
             solicitud.borrarPin();
         }
     }

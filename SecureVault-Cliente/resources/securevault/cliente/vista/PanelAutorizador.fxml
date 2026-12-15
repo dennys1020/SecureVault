@@ -22,9 +22,6 @@
             <Label text="AUTORIZADOR" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
             <Label fx:id="etiquetaUsuario" style="-fx-background-color: #5a84b0; -fx-text-fill: #f2f7fc; -fx-padding: 7 12 7 12; -fx-background-radius: 16;" />
             <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="botonGenerarAlmacen" text="Generar almacén PKCS12" onAction="#manejarGenerarAlmacen" />
-            <Button text="Usar almacén PKCS12" onAction="#manejarConfigurarAlmacen" />
-            <Button fx:id="botonRegistrarLlave" text="Registrar llave pública" onAction="#manejarRegistrarLlave" />
             <Button text="Cerrar sesión" onAction="#manejarCerrarSesion" />
         </HBox>
     </top>
@@ -32,7 +29,6 @@
         <VBox fx:id="cajaVerticalPanel" spacing="14.0" style="-fx-background-color: #f7fafd; -fx-padding: 24; -fx-background-radius: 12; -fx-border-color: #c9d8e8; -fx-border-radius: 12;">
             <BorderPane.margin><Insets top="18" right="24" bottom="24" left="24" /></BorderPane.margin>
             <Label text="Autorización de transferencias" style="-fx-text-fill: #1f3a56; -fx-font-size: 24px; -fx-font-weight: bold;" />
-            <Label fx:id="etiquetaLlave" style="-fx-text-fill: #5b7189; -fx-font-size: 13px;" />
             <HBox alignment="CENTER_LEFT" spacing="10.0">
                 <BotonConResalte text="Órdenes pendientes" onAction="#manejarListarOrdenes" style="-fx-background-color: #4a78a8; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 12; -fx-cursor: hand;" colorResalte="#3b6591" />
                 <Button fx:id="botonRevisar" text="Verificar firma" onAction="#manejarRevisarOrden" disable="true" />
