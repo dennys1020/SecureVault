@@ -11,7 +11,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.concurrent.Task;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -27,6 +30,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import securevault.cliente.aplicacion.ValidacionManejador;
 import securevault.cliente.aplicacion.VentanaManejador;
@@ -60,6 +64,7 @@ public abstract class PanelRolControlador {
     private static final String FALLA_RED_O_ARCHIVO = "No se pudo completar la operación de red o de archivo.";
     private static final String FALLA_OPERACION = "No se pudo completar la operación.";
     private static final String REVOCACION_SIN_CONFIRMAR = "Sesión local cerrada. Revocación sin confirmar.";
+    private static final String OPERACION_NO_COMPLETADA = "La operación no se completó";
 
     @FXML protected VBox cajaVerticalPanel;
     @FXML protected Label etiquetaUsuario;
@@ -69,6 +74,8 @@ public abstract class PanelRolControlador {
 
     protected SesionCliente sesion;
     protected OperacionesClienteServicio operaciones;
+
+    private final BooleanProperty operacionEnCurso = new SimpleBooleanProperty(false);
 
 
     public void iniciar(SesionCliente sesionActiva) {
@@ -114,16 +121,21 @@ public abstract class PanelRolControlador {
         };
         Parent raiz = cajaVerticalPanel.getScene().getRoot();
         raiz.setDisable(true);
+        operacionEnCurso.set(true);
         ValidacionManejador.mostrarInformacion(etiquetaEstado, PROCESANDO);
         tarea.setOnSucceeded(evento -> {
             raiz.setDisable(false);
+            operacionEnCurso.set(false);
             alCompletar.accept(tarea.getValue());
         });
         tarea.setOnFailed(evento -> {
             raiz.setDisable(false);
+            operacionEnCurso.set(false);
             Throwable error = tarea.getException();
             RegistroOperacionesComun.registrarFallo(REGISTRADOR, accion.getCodigo(), error);
-            ValidacionManejador.mostrarError(etiquetaEstado, describirFallo(error));
+            String mensaje = describirFallo(error);
+            ValidacionManejador.mostrarError(etiquetaEstado, mensaje);
+            ValidacionManejador.mostrarAlertaError(raiz.getScene().getWindow(), OPERACION_NO_COMPLETADA, mensaje);
         });
         Thread hilo = new Thread(tarea, HILO_OPERACION);
         hilo.setDaemon(true);
@@ -156,8 +168,21 @@ public abstract class PanelRolControlador {
         return new HBox(ESPACIO_FILA, campoTextoRuta, botonExaminar);
     }
 
-    protected static void exigirCampos(Dialog<ButtonType> dialogo, BooleanBinding estaIncompleto) {
-        getBotonAceptar(dialogo).disableProperty().bind(estaIncompleto);
+    protected void exigirCampos(Dialog<ButtonType> dialogo, BooleanBinding estaIncompleto) {
+        getBotonAceptar(dialogo).disableProperty().bind(estaIncompleto.or(operacionEnCurso));
+    }
+
+    /** Al presionar Aceptar ejecuta la acción sin cerrar el diálogo; la acción decide cuándo cerrarlo. */
+    protected static void aceptarSinCerrar(Dialog<ButtonType> dialogo, Runnable alAceptar) {
+        getBotonAceptar(dialogo).addEventFilter(ActionEvent.ACTION, evento -> {
+            evento.consume();
+            alAceptar.run();
+        });
+    }
+
+    protected static void mostrarErrorEnDialogo(Dialog<ButtonType> dialogo, String encabezado, String mensaje) {
+        Window ventanaDialogo = dialogo.getDialogPane().getScene().getWindow();
+        ValidacionManejador.mostrarAlertaError(ventanaDialogo, encabezado, mensaje);
     }
 
     protected static Button getBotonAceptar(Dialog<ButtonType> dialogo) {

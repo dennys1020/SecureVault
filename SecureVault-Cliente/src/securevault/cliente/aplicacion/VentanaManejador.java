@@ -20,10 +20,10 @@ public final class VentanaManejador {
     private static final String VISTA_PANEL_AUDITOR = "PanelAuditor.fxml";
     private static final String TITULO_ACCESO = "SecureVault | Cliente seguro";
     private static final String PREFIJO_TITULO = "SecureVault | ";
-    private static final double ANCHO_ACCESO = 1040;
-    private static final double ALTO_ACCESO = 680;
-    private static final double ANCHO_MINIMO = 900;
-    private static final double ALTO_MINIMO = 620;
+    private static final double ANCHO_ACCESO = 1200;
+    private static final double ALTO_ACCESO = 780;
+    private static final double ANCHO_MINIMO = 1000;
+    private static final double ALTO_MINIMO = 680;
     private static final int PRIMERA_LETRA = 0;
     private static final int SEGUNDA_LETRA = 1;
 
@@ -37,6 +37,7 @@ public final class VentanaManejador {
         escenario.setMinWidth(ANCHO_MINIMO);
         escenario.setMinHeight(ALTO_MINIMO);
         escenario.setScene(new Scene(raiz, ANCHO_ACCESO, ALTO_ACCESO));
+        escenario.centerOnScreen();
         escenario.show();
     }
 
